@@ -1,0 +1,59 @@
+
+/* velnora | refinamiento visual v10
+   Capa exclusivamente visual: no altera eventos, nombres, formularios ni datos. */
+:root {
+  --chaflan:12px;
+  --ju-borde:#a6c6d8;
+  --ju-tinta:#153e56;
+  --ju-papel:#f8fbfd;
+  --ju-foco:#ffcf64;
+}
+.velnora-iu { color:var(--ju-tinta); }
+.velnora-iu > header {
+  min-height:50px; height:auto; padding:8px 14px;
+  background:linear-gradient(90deg,var(--color0),var(--color));
+  border-bottom:2px solid #5ba4c7;
+  gap:14px;
+}
+.velnora-iu .corporativo { min-width:180px; text-decoration:none; color:white; }
+.velnora-iu .corporativo h1 { font-size:19px; letter-spacing:.1px; }
+.velnora-iu main { min-width:0; }
+.velnora-iu main > nav {
+  background:linear-gradient(180deg,var(--color),var(--color0));
+  border-right:1px solid #ffffff30;
+}
+.velnora-iu main > section {
+  background:var(--color2);
+  border-right:1px solid #ffffff55;
+}
+.velnora-iu .contenido-columna a,
+.velnora-iu .contenido-columna article,
+.velnora-iu .ju-integrated-menu a {
+  clip-path:polygon(0 0,calc(100% - var(--chaflan)) 0,100% var(--chaflan),100% 100%,0 100%);
+  border-radius:0;
+  min-height:40px;
+  transition:background-color .15s,filter .15s,transform .15s;
+}
+.velnora-iu .contenido-columna a:hover,
+.velnora-iu .contenido-columna article:hover,
+.velnora-iu .ju-integrated-menu a:hover { filter:brightness(1.09); }
+.velnora-iu .contenido-columna .activo { transform:none; filter:brightness(1.08); box-shadow:inset 4px 0 #fff; }
+.velnora-iu .ficha { border-radius:0; clip-path:polygon(0 0,calc(100% - 7px) 0,100% 7px,100% 100%,0 100%); }
+.velnora-iu .escenario { min-width:0; }
+.velnora-iu button:not(.velnora-switch):not(.velnora-radio),
+.velnora-iu input[type=button],.velnora-iu input[type=submit] {
+  border-radius:0;
+  clip-path:polygon(0 0,calc(100% - 7px) 0,100% 7px,100% 100%,0 100%);
+}
+.velnora-iu input:not([type=checkbox]):not([type=radio]):not([type=range]),
+.velnora-iu select,.velnora-iu textarea { border-radius:0; }
+.velnora-iu :is(a,button,input,select,textarea,[tabindex]):focus-visible {
+  outline:3px solid var(--ju-foco)!important; outline-offset:2px;
+}
+.velnora-iu .minimizar { width:auto; min-width:34px; }
+.velnora-iu .escenario :is(table,th,td) { border-radius:0; }
+@media(max-width:850px){
+ .velnora-iu .corporativo h1 { font-size:15px; }
+ .velnora-iu > header { gap:7px; }
+ .velnora-iu header input { min-width:100px; }
+}

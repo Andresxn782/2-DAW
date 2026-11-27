@@ -1,0 +1,251 @@
+/* ===== Hoja de estilos de ScarletRed =====
+   Mejora visual: he cambiado el tema azul por uno rojo escarlata, acorde con el nombre,
+   con tarjetas redondeadas, sombras suaves, un login nuevo y la pantalla de Inicio. */
+
+/* Variables de color: si quiero cambiar un color, solo lo cambio aquí */
+:root {
+  --rojo: #c0262d;           /* color principal (escarlata) */
+  --rojo-oscuro: #8f1a20;
+  --rojo-claro: #fdecec;
+  --oscuro: #1f1d24;         /* cabecera y menú */
+  --oscuro-2: #2a2730;
+  --fondo: #f5f4f7;          /* fondo de la página */
+  --borde: #e3e1e8;
+  --texto: #2b2930;
+  --gris: #74707e;
+  --verde: #1f8a4c;
+}
+
+* { box-sizing: border-box; }   /* las cajas miden incluyendo borde y relleno */
+body {
+  margin: 0;
+  font-family: "Segoe UI", Arial, sans-serif;
+  background: var(--fondo);
+  color: var(--texto);
+  font-size: 14px;
+}
+a { color: var(--rojo); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+/* ===== Cabecera ===== */
+header {
+  height: 60px;
+  background: var(--oscuro);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;   /* marca a la izquierda, usuario a la derecha */
+  padding: 0 24px;
+  box-shadow: 0 2px 8px #0003;
+}
+.marca { display: flex; align-items: center; gap: 10px; }
+.marca strong { font-size: 18px; }
+.marca-sub { color: #a9a5b3; font-size: 13px; }
+/* Cuadradito rojo con la S */
+.marca-logo {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: var(--rojo);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+}
+.usuario { display: flex; align-items: center; gap: 12px; }
+/* Círculo con la inicial del usuario */
+.avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;              /* 50% = redondo */
+  background: var(--rojo);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+}
+.salir {
+  color: #fff;
+  border: 1px solid #ffffff44;
+  border-radius: 6px;
+  padding: 6px 12px;
+}
+.salir:hover { background: #ffffff1a; text-decoration: none; }
+
+/* ===== Menú lateral y contenido ===== */
+main { display: flex; min-height: calc(100vh - 60px); }   /* menú y contenido uno al lado del otro */
+nav { width: 230px; background: var(--oscuro-2); padding: 18px 12px; flex-shrink: 0; }
+.nav-titulo {
+  color: #8d8998;
+  text-transform: uppercase;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  padding: 16px 12px 8px;
+}
+.nav-separado { margin-top: 10px; }
+.nav-link {
+  display: block;
+  color: #e7e5ec;
+  padding: 10px 12px;
+  border-radius: 8px;              /* los enlaces son "pastillas" redondeadas */
+  margin-bottom: 2px;
+}
+.nav-link:hover { background: #ffffff14; text-decoration: none; }
+.nav-link.activo { background: var(--rojo); color: #fff; font-weight: 600; }   /* la página en la que estoy */
+
+section { flex: 1; padding: 28px 32px; min-width: 0; }
+.titulo-pagina { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+.titulo-pagina h1 { font-size: 26px; margin: 0 0 4px; }
+.titulo-pagina p { margin: 0; color: var(--gris); }
+
+/* ===== Cajas, botones y avisos ===== */
+.caja {
+  background: #fff;
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+  box-shadow: 0 2px 10px #0000000d;
+  padding: 20px;
+}
+.caja h2 { font-size: 18px; margin: 0 0 20px; }
+.boton {
+  display: inline-block;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  background: #fff;
+  padding: 9px 16px;
+  cursor: pointer;
+  color: var(--texto);
+  font-weight: 600;
+  font: inherit;
+}
+.boton:hover { background: #f0eff3; text-decoration: none; }
+.boton-primario { background: var(--rojo); border-color: var(--rojo); color: #fff; font-weight: 600; }
+.boton-primario:hover { background: var(--rojo-oscuro); }
+/* Avisos: rojo de error y verde de éxito, con un borde de color a la izquierda */
+.aviso-error, .aviso-ok {
+  background: #fff;
+  padding: 12px 14px;
+  margin-bottom: 16px;
+  border-radius: 8px;
+  box-shadow: 0 1px 4px #0001;
+}
+.aviso-error { border-left: 4px solid var(--rojo); color: var(--rojo-oscuro); }
+.aviso-ok { border-left: 4px solid var(--verde); color: var(--verde); }
+
+/* ===== Tabla ===== */
+.tabla-contenedor { padding: 0; overflow: auto; }   /* si la tabla es ancha, aparece scroll */
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid #efedf2; white-space: nowrap; }
+th { background: #faf9fb; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--gris); }
+tbody tr:nth-child(even) { background: #fcfbfd; }  /* filas pares un poco más oscuras (cebra) */
+tbody tr:hover { background: var(--rojo-claro); }   /* fila resaltada al pasar el ratón */
+.acciones a { margin-right: 12px; font-weight: 600; }
+.form-eliminar { display: inline; }
+.form-eliminar button { background: none; border: 0; padding: 0; color: #9a1b21; cursor: pointer; font: inherit; font-weight: 600; }
+.form-eliminar button:hover { text-decoration: underline; }
+.vacio { text-align: center; color: var(--gris); padding: 30px; }
+
+/* ===== Buscador y paginación ===== */
+.buscador { display: flex; gap: 8px; align-items: center; margin-bottom: 14px; flex-wrap: wrap; }
+.buscador input[type=search] { padding: 9px 12px; border: 1px solid var(--borde); border-radius: 8px; min-width: 280px; font: inherit; }
+.buscador input[type=search]:focus { outline: none; border-color: var(--rojo); box-shadow: 0 0 0 3px #c0262d22; }
+.buscador .contador { margin-left: auto; color: var(--gris); }
+.paginacion { display: flex; gap: 6px; margin-top: 16px; }
+.paginacion a { padding: 6px 12px; border: 1px solid var(--borde); background: #fff; border-radius: 8px; color: var(--texto); }
+.paginacion a.actual { background: var(--rojo); color: #fff; border-color: var(--rojo); }
+
+/* ===== Formulario ===== */
+.formulario-caja { max-width: 760px; }
+.campo { margin-bottom: 16px; }
+.campo label { display: block; font-weight: 600; margin-bottom: 6px; }
+.campo input { width: 100%; padding: 10px 12px; border: 1px solid #cfccd6; border-radius: 8px; font: inherit; }
+.campo input:focus { outline: none; border-color: var(--rojo); box-shadow: 0 0 0 3px #c0262d22; }
+.campo input[readonly] { background: #f3f2f5; color: var(--gris); }
+
+/* ===== Mejora visual: login con la pantalla partida en dos ===== */
+.login-pantalla { min-height: 100vh; display: flex; }
+/* Mitad izquierda: degradado rojo con la marca */
+.login-marca {
+  flex: 1;
+  background: linear-gradient(135deg, var(--rojo), #4a0d12);
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 60px;
+}
+.login-marca h1 { font-size: 46px; margin: 20px 0 10px; }
+.login-marca p { font-size: 18px; max-width: 420px; line-height: 1.5; color: #f5d6d8; }
+.login-logo {
+  width: 76px;
+  height: 76px;
+  background: #fff;
+  color: var(--rojo);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 40px;
+  font-weight: 800;
+  border-radius: 18px;
+  box-shadow: 0 10px 30px #0004;
+}
+/* Mitad derecha: el formulario */
+.login-caja { width: 460px; padding: 60px 50px; display: flex; flex-direction: column; justify-content: center; background: #fff; }
+.login-caja h2 { font-size: 26px; margin: 0 0 6px; }
+.login-sub { color: var(--gris); margin: 0 0 24px; }
+.login-caja label { display: block; margin: 0 0 6px; font-weight: 600; }
+.login-caja input[type=text], .login-caja input[type=password] {
+  width: 100%;
+  padding: 12px;
+  margin-bottom: 18px;
+  border: 1px solid #cfccd6;
+  border-radius: 8px;
+  font: inherit;
+}
+.login-caja input:focus { outline: none; border-color: var(--rojo); box-shadow: 0 0 0 3px #c0262d22; }
+.boton-login { width: 100%; padding: 12px; font-size: 15px; }
+
+/* ===== Mejora visual: pantalla de Inicio ===== */
+.bienvenida h1 { font-size: 28px; margin: 0 0 4px; }
+.bienvenida p { color: var(--gris); margin: 0 0 22px; }
+/* Rejilla de tarjetas: tantas columnas de 200px como quepan */
+.tarjetas { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; }
+.tarjeta {
+  background: #fff;
+  border: 1px solid var(--borde);
+  border-top: 4px solid var(--rojo);   /* línea roja arriba */
+  border-radius: 12px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--texto);
+  box-shadow: 0 2px 10px #0000000d;
+  transition: transform .15s, box-shadow .15s;
+}
+.tarjeta:hover { transform: translateY(-3px); box-shadow: 0 8px 20px #00000018; text-decoration: none; }   /* sube un poco al pasar el ratón */
+.tarjeta-numero { font-size: 34px; font-weight: 800; color: var(--rojo); }
+.tarjeta-nombre { font-weight: 600; }
+.tarjeta-ir { color: var(--gris); font-size: 12px; margin-top: 6px; }
+.subtitulo { font-size: 18px; margin: 30px 0 12px; }
+.ultimas { list-style: none; padding: 0; margin: 0 0 12px; }
+.ultimas li { padding: 10px 0; border-bottom: 1px solid #efedf2; display: flex; gap: 10px; align-items: center; }
+.ultimas .fecha { margin-left: auto; color: var(--gris); font-size: 12px; }
+
+/* Etiquetas de colores de la actividad */
+.etiqueta { padding: 3px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; background: #e7e5ec; }
+.etiqueta-insertar { background: #dcf3e5; color: #1f6b3e; }
+.etiqueta-actualizar { background: #dde9fb; color: #24508f; }
+.etiqueta-eliminar { background: #fbe0e0; color: #9a1b21; }
+.etiqueta-login, .etiqueta-logout { background: #eceaf0; color: #555; }
+
+/* ===== Pantallas pequeñas (800px o menos) ===== */
+@media (max-width: 800px) {
+  .login-pantalla { flex-direction: column; }      /* en el móvil, la marca arriba y el formulario abajo */
+  .login-marca { padding: 40px 30px; }
+  .login-caja { width: 100%; padding: 40px 30px; }
+  .marca-sub { display: none; }
+  nav { width: 170px; }
+  section { padding: 18px; }
+}

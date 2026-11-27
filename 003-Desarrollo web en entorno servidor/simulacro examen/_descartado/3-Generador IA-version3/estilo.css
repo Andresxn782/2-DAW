@@ -1,0 +1,869 @@
+/* Mejora visual: estilo elegante (igual que mis portadas de localhost).
+   Casi negro, grises cálidos, títulos en serif y un único detalle dorado. */
+
+:root {
+    --fondo: #0e0e10;
+    --tarjeta: #151518;
+    --tarjeta-clara: #1b1b1f;
+    --borde: #26262b;
+    --texto: #e9e6df;
+    --suave: #8c8880;
+    --principal: #c8a96a;          /* dorado suave: el único color de la página */
+    --principal-oscuro: #a88b52;
+    --error: #d98a7e;
+    --correcto: #a7b98a;
+    --serif: Georgia, "Times New Roman", serif;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: system-ui, "Segoe UI", Arial, sans-serif;
+    background: var(--fondo);
+    color: var(--texto);
+    letter-spacing: 0.01em;
+}
+
+/* ---------- Cabecera ---------- */
+header {
+    max-width: 1200px;
+    margin: 0 auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 24px;
+    padding: 44px 24px 28px;
+    border-bottom: 1px solid var(--borde);
+}
+
+.marca {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+}
+
+/* Monograma en un círculo fino dorado */
+.logo {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    border: 1px solid var(--principal);
+    color: var(--principal);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--serif);
+    font-size: 1.2rem;
+    letter-spacing: 0.05em;
+    flex-shrink: 0;
+}
+
+header h1 {
+    margin: 0;
+    font-family: var(--serif);
+    font-weight: normal;
+    font-size: 2.1rem;
+}
+
+header p {
+    margin: 6px 0 0;
+    color: var(--suave);
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+}
+
+/* Resumen: números en serif separados por líneas finas */
+.resumen {
+    display: flex;
+}
+
+.resumen div {
+    padding: 0 18px;
+    text-align: center;
+    border-left: 1px solid var(--borde);
+}
+
+.resumen div:first-child {
+    border-left: 0;
+}
+
+.resumen strong {
+    display: block;
+    font-family: var(--serif);
+    font-weight: normal;
+    font-size: 1.5rem;
+    color: var(--principal);
+}
+
+.resumen span {
+    color: var(--suave);
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+}
+
+main {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 28px 24px;
+}
+
+.tarjeta {
+    background: var(--tarjeta);
+    border: 1px solid var(--borde);
+    padding: 26px;
+}
+
+/* ---------- Formulario y vista a dos columnas ---------- */
+.creador {
+    display: grid;
+    grid-template-columns: 1.3fr 1fr;
+    gap: 20px;
+    align-items: start;
+}
+
+.paso {
+    margin: 26px 0 12px;
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    font-family: var(--serif);
+    font-size: 1.15rem;
+}
+
+.paso:first-child {
+    margin-top: 0;
+}
+
+/* El número del paso en dorado */
+.paso span {
+    color: var(--principal);
+    font-size: 0.95rem;
+}
+
+textarea,
+input[type="search"] {
+    width: 100%;
+    padding: 12px 2px;
+    border: 0;
+    border-bottom: 1px solid var(--borde);
+    background: transparent;
+    color: var(--texto);
+    font: inherit;
+    font-size: 1rem;
+    resize: vertical;
+    transition: border-color 0.2s;
+}
+
+textarea:focus,
+input[type="search"]:focus {
+    outline: none;
+    border-bottom-color: var(--principal);
+}
+
+textarea::placeholder,
+input[type="search"]::placeholder {
+    color: var(--suave);
+}
+
+.bajo-texto {
+    display: flex;
+    justify-content: space-between;
+    margin: 8px 0 14px;
+}
+
+.ayuda,
+.contador {
+    color: var(--suave);
+    font-size: 0.8rem;
+}
+
+.ideas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.idea {
+    background: transparent;
+    border: 1px solid var(--borde);
+    color: var(--suave);
+    text-transform: none;          /* los botones van en mayúsculas, las ideas no */
+    letter-spacing: 0;
+    padding: 6px 12px;
+    cursor: pointer;
+    font: inherit;
+    font-size: 0.82rem;
+    transition: color 0.2s, border-color 0.2s;
+}
+
+.idea:hover {
+    border-color: var(--principal);
+    color: var(--texto);
+    background: transparent;
+}
+
+/* Estilos y calidades: el radio está escondido y la tarjeta cambia al marcarlo */
+.estilos {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+    gap: 8px;
+}
+
+.calidades {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+}
+
+.opcion-estilo,
+.opcion-calidad {
+    border: 1px solid var(--borde);
+    padding: 14px 10px;
+    text-align: center;
+    cursor: pointer;
+    font-size: 0.88rem;
+    color: var(--suave);
+    transition: border-color 0.2s, color 0.2s;
+}
+
+.opcion-estilo:hover,
+.opcion-calidad:hover {
+    color: var(--texto);
+    border-color: #3a3a40;
+}
+
+.opcion-estilo input,
+.opcion-calidad input {
+    display: none;
+}
+
+/* :has() = "la etiqueta que tiene dentro un radio marcado" */
+.opcion-estilo:has(input:checked),
+.opcion-calidad:has(input:checked) {
+    border-color: var(--principal);
+    color: var(--texto);
+    background: #1a1814;
+}
+
+/* Número romano del estilo, en serif dorado */
+.opcion-estilo .icono {
+    display: block;
+    font-family: var(--serif);
+    color: var(--principal);
+    font-size: 1.05rem;
+    margin-bottom: 6px;
+}
+
+.opcion-calidad strong {
+    font-family: var(--serif);
+    font-weight: normal;
+    font-size: 1.05rem;
+}
+
+.opcion-calidad small {
+    display: block;
+    color: var(--suave);
+    margin-top: 4px;
+    font-size: 0.75rem;
+}
+
+button,
+.boton {
+    background: transparent;
+    color: var(--principal);
+    border: 1px solid var(--principal);
+    padding: 9px 18px;
+    font: inherit;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-block;
+    transition: background 0.2s, color 0.2s;
+}
+
+button:hover,
+.boton:hover {
+    background: var(--principal);
+    color: var(--fondo);
+}
+
+.boton-grande {
+    width: 100%;
+    margin-top: 28px;
+    padding: 16px;
+    font-size: 0.9rem;
+    background: var(--principal);
+    color: var(--fondo);
+    letter-spacing: 0.16em;
+}
+
+.boton-grande:hover {
+    background: var(--principal-oscuro);
+}
+
+button:disabled {
+    opacity: 0.5;
+    cursor: wait;
+}
+
+/* ---------- Columna de la imagen ---------- */
+.vista {
+    position: relative;
+    text-align: center;
+}
+
+.vista img {
+    width: 100%;
+    display: block;
+    cursor: zoom-in;
+}
+
+.vista .texto {
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: 1.1rem;
+    margin: 18px 0 6px;
+}
+
+.etiqueta-nueva {
+    position: absolute;
+    top: 38px;
+    left: 38px;
+    background: rgba(14, 14, 16, 0.8);
+    color: var(--principal);
+    border: 1px solid var(--principal);
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    padding: 4px 10px;
+}
+
+.etiqueta-nueva.gris {
+    color: var(--texto);
+    border-color: var(--borde);
+}
+
+.vacio-vista {
+    border: 1px solid var(--borde);
+    padding: 110px 20px;
+    color: var(--suave);
+    font-family: var(--serif);
+    font-style: italic;
+}
+
+/* ---------- Mensajes ---------- */
+.aviso {
+    padding: 14px 18px;
+    margin-bottom: 20px;
+    border-left: 2px solid;
+    background: var(--tarjeta);
+}
+
+.aviso.error {
+    border-color: var(--error);
+    color: var(--error);
+}
+
+.aviso.correcto {
+    border-color: var(--correcto);
+    color: var(--correcto);
+}
+
+.aviso pre {
+    white-space: pre-wrap;
+    font-size: 0.8rem;
+    color: var(--suave);
+    margin: 10px 0 0;
+}
+
+/* ---------- Historial ---------- */
+.cabecera-historial {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin: 48px 0 20px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--borde);
+}
+
+.cabecera-historial h2 {
+    margin: 0;
+    font-family: var(--serif);
+    font-weight: normal;
+    font-size: 1.7rem;
+}
+
+.buscador {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+}
+
+.buscador input[type="search"] {
+    width: 230px;
+    padding: 8px 2px;
+}
+
+.buscador label,
+.buscador a {
+    color: var(--suave);
+    font-size: 0.85rem;
+}
+
+.buscador input[type="checkbox"] {
+    accent-color: var(--principal);
+}
+
+.galeria {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 18px;
+}
+
+.foto {
+    background: var(--tarjeta);
+    border: 1px solid var(--borde);
+    display: flex;
+    flex-direction: column;
+    transition: border-color 0.2s;
+}
+
+.foto:hover {
+    border-color: #3a3426;
+}
+
+.marco {
+    position: relative;
+    overflow: hidden;
+}
+
+.marco img {
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: cover;
+    display: block;
+    cursor: zoom-in;
+    transition: transform 0.5s;
+}
+
+.foto:hover .marco img {
+    transform: scale(1.03);
+}
+
+.estrella {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+}
+
+.estrella button {
+    background: rgba(14, 14, 16, 0.7);
+    color: #ffffff66;
+    border: 0;
+    border-radius: 50%;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    font-size: 1rem;
+    letter-spacing: 0;
+}
+
+.estrella button:hover {
+    background: rgba(14, 14, 16, 0.9);
+    color: var(--principal);
+}
+
+.estrella button.activa {
+    color: var(--principal);
+}
+
+.foto .texto {
+    margin: 14px 14px 4px;
+    font-size: 0.92rem;
+}
+
+.datos {
+    margin: 0 14px;
+    color: var(--suave);
+    font-size: 0.75rem;
+}
+
+.acciones {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    padding: 14px;
+    margin-top: auto;
+}
+
+.acciones button,
+.acciones a {
+    padding: 5px 8px;
+    font-size: 0.68rem;
+    letter-spacing: 0.06em;
+}
+
+.acciones a {
+    color: var(--suave);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    text-decoration: none;
+}
+
+.acciones a:hover {
+    color: var(--texto);
+}
+
+.acciones form {
+    margin-left: auto;
+}
+
+.borrar {
+    border-color: var(--borde);
+    color: var(--suave);
+}
+
+.borrar:hover {
+    background: transparent;
+    border-color: var(--error);
+    color: var(--error);
+}
+
+.vacio {
+    color: var(--suave);
+    font-family: var(--serif);
+    font-style: italic;
+}
+
+footer {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 28px 24px 40px;
+    border-top: 1px solid var(--borde);
+    color: var(--suave);
+    font-size: 0.78rem;
+}
+
+/* ---------- Visor (ventana con la imagen en grande) ---------- */
+dialog {
+    background: var(--tarjeta);
+    color: var(--texto);
+    border: 1px solid var(--borde);
+    padding: 20px;
+    max-width: 90vw;
+    text-align: center;
+}
+
+dialog::backdrop {
+    background: rgba(0, 0, 0, 0.85);
+}
+
+dialog img {
+    max-width: 100%;
+    max-height: 70vh;
+    display: block;
+    margin: 0 auto;
+}
+
+dialog p {
+    font-family: var(--serif);
+    font-style: italic;
+}
+
+/* ---------- Pantalla de espera ---------- */
+.esperando {
+    position: fixed;
+    inset: 0;
+    background: rgba(8, 8, 10, 0.9);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 10;
+}
+
+.esperando[hidden] {
+    display: none;
+}
+
+.caja-espera {
+    background: var(--tarjeta);
+    border: 1px solid var(--borde);
+    padding: 44px 60px;
+    text-align: center;
+}
+
+.caja-espera h2 {
+    font-family: var(--serif);
+    font-weight: normal;
+}
+
+/* Círculo que gira: un borde fino y una animación de rotación */
+.girando {
+    width: 48px;
+    height: 48px;
+    margin: 0 auto 18px;
+    border: 1px solid var(--borde);
+    border-top-color: var(--principal);
+    border-radius: 50%;
+    animation: girar 1.2s linear infinite;
+}
+
+@keyframes girar {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* Scroll oscuro (Chrome y Edge) */
+::-webkit-scrollbar {
+    width: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+    background: var(--borde);
+}
+
+/* ---------- Móvil ---------- */
+@media (max-width: 850px) {
+    .creador {
+        grid-template-columns: 1fr;
+    }
+
+    .resumen div {
+        padding: 0 10px;
+    }
+}
+
+/* ---------- Segunda versión: formatos, opciones avanzadas y cola ---------- */
+.formatos {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.opcion-formato {
+    border: 1px solid var(--borde);
+    padding: 12px 10px;
+    text-align: center;
+    cursor: pointer;
+    font-size: 0.88rem;
+    color: var(--suave);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: border-color 0.2s, color 0.2s;
+}
+
+.opcion-formato input {
+    display: none;
+}
+
+.opcion-formato:has(input:checked) {
+    border-color: var(--principal);
+    color: var(--texto);
+    background: #1a1814;
+}
+
+.opcion-formato small {
+    font-size: 0.72rem;
+}
+
+/* Dibujito con la forma de la imagen */
+.forma {
+    border: 1px solid var(--principal);
+    display: block;
+}
+
+.forma-cuadrada { width: 26px; height: 26px; }
+.forma-vertical { width: 20px; height: 30px; }
+.forma-horizontal { width: 32px; height: 21px; }
+
+.avanzadas {
+    margin-top: 22px;
+    border-top: 1px solid var(--borde);
+    padding-top: 14px;
+}
+
+.avanzadas summary {
+    cursor: pointer;
+    color: var(--suave);
+    font-size: 0.9rem;
+    letter-spacing: 0.04em;
+}
+
+.avanzadas summary:hover {
+    color: var(--texto);
+}
+
+.avanzadas label {
+    display: block;
+    margin: 16px 0 4px;
+    font-size: 0.85rem;
+    color: var(--texto);
+}
+
+.avanzadas input[type="text"] {
+    width: 100%;
+    padding: 9px 2px;
+    border: 0;
+    border-bottom: 1px solid var(--borde);
+    background: transparent;
+    color: var(--texto);
+    font: inherit;
+}
+
+.avanzadas input[type="text"]:focus {
+    outline: none;
+    border-bottom-color: var(--principal);
+}
+
+.avanzadas .ayuda {
+    margin: 6px 0 0;
+}
+
+.cola {
+    color: var(--principal);
+    margin-top: 10px;
+}
+
+.repetir-igual {
+    border-color: var(--borde);
+    color: var(--suave);
+}
+
+/* ---------- Tercera versión: logos e iconos ---------- */
+
+/* Según el tipo elegido (data-tipo del formulario) escondo unas partes u otras */
+#formulario[data-tipo="imagen"] .solo-logo,
+#formulario:not([data-tipo="imagen"]) .solo-imagen,
+#formulario:not([data-tipo="logo"]) .solo-marca {
+    display: none;
+}
+
+/* Selector de tipo: tres tarjetas arriba del formulario */
+.tipos {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 26px;
+}
+
+.opcion-tipo {
+    border: 1px solid var(--borde);
+    padding: 12px 10px;
+    text-align: center;
+    cursor: pointer;
+    color: var(--suave);
+    transition: border-color 0.2s, color 0.2s;
+}
+
+.opcion-tipo input {
+    display: none;
+}
+
+.opcion-tipo:has(input:checked) {
+    border-color: var(--principal);
+    color: var(--texto);
+    background: #1a1814;
+}
+
+.opcion-tipo strong {
+    display: block;
+    font-family: var(--serif);
+    font-weight: normal;
+    font-size: 1.1rem;
+    color: var(--principal);
+}
+
+.opcion-tipo small {
+    font-size: 0.74rem;
+}
+
+/* Colores: el cuadradito del input color con su texto al lado */
+.colores {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 22px;
+    margin: 16px 0 6px;
+    font-size: 0.88rem;
+    color: var(--suave);
+}
+
+.colores label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+}
+
+.colores input[type="color"] {
+    width: 38px;
+    height: 30px;
+    border: 1px solid var(--borde);
+    background: none;
+    padding: 2px;
+    cursor: pointer;
+}
+
+.solo-marca label {
+    display: block;
+    margin-top: 16px;
+    font-size: 0.85rem;
+    color: var(--suave);
+}
+
+.solo-marca input[type="text"] {
+    width: 100%;
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid var(--borde);
+    color: var(--texto);
+    padding: 8px 0;
+    font: inherit;
+}
+
+.solo-marca input[type="text"]:focus {
+    outline: none;
+    border-bottom-color: var(--principal);
+}
+
+.solo-marca .casilla {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+}
+
+/* Fondo de cuadros para ver las partes transparentes (como en los programas de dibujo) */
+img.cuadros {
+    background-color: #fff;
+    background-image: linear-gradient(45deg, #ddd 25%, transparent 25%, transparent 75%, #ddd 75%),
+                      linear-gradient(45deg, #ddd 25%, transparent 25%, transparent 75%, #ddd 75%);
+    background-size: 20px 20px;
+    background-position: 0 0, 10px 10px;
+}
+
+/* El paso 2 ahora va dentro de .solo-logo o .solo-imagen y es su primer hijo:
+   .paso:first-child le quitaba el margen de arriba, así que se lo devuelvo */
+.solo-logo > .paso:first-child,
+.solo-imagen > .paso:first-child {
+    margin-top: 26px;
+}

@@ -1,743 +1,481 @@
 <?php
-declare(strict_types=1);
-
 /*
- * VELNORA | CURRÍCULO ↔ PROYECTOS
+ * Portada de la carpeta 2-DAW (http://localhost/2-DAW/).
+ * Antes aquí estaba el mapa curricular (Currículo ↔ Proyectos). Lo he quitado,
+ * pero sigue guardado en index_original.php por si algún día lo quiero recuperar.
  *
- * - Real directory tree
- * - Maximum 3 directory levels
- * - SQLite project persistence
- * - Legacy Markdown migration
- * - Permanent directory/project mapping
- * - AJAX inline editing
+ * - Los módulos (carpetas que empiezan por número) salen en tarjetas con sus unidades dentro.
+ * - El resto de carpetas y los archivos sueltos salen debajo.
+ * - Buscador con JavaScript que filtra módulos y unidades sin recargar.
  */
 
-$folderRoot = __DIR__;
-$mdFile = __DIR__ . '/proyectos.md';
-$dbFile = __DIR__ . '/proyectos.sqlite';
+date_default_timezone_set('Europe/Madrid');
 
-// Maximum number of directory levels to index.
-$maxDepth = 3;
+// Archivos que no quiero enseñar (son de la página o del mapa antiguo)
+$ocultos = ['index.php', 'index_original.php', 'tema-oscuro.css', 'style.css', 'app.js', 'proyectos.sqlite'];
 
-/* =========================================================
-   UTILITIES
-   ========================================================= */
-
-function h($value): string {
-    return htmlspecialchars(
-        (string)$value,
-        ENT_QUOTES | ENT_SUBSTITUTE,
-        'UTF-8'
-    );
-}
-
-function normalizedFolderName(string $name): string {
-    $name = preg_replace(
-        '/^\s*\d+\s*[-._) ]+\s*/u',
-        '',
-        $name
-    );
-
-    $name = mb_strtolower(trim($name), 'UTF-8');
-
-    $ascii = iconv(
-        'UTF-8',
-        'ASCII//TRANSLIT//IGNORE',
-        $name
-    );
-
-    if ($ascii !== false) {
-        $name = strtolower($ascii);
-    }
-
-    return trim(
-        preg_replace('/[^a-z0-9]+/i', ' ', $name)
-    );
-}
-
-function nodeKey(array $path): string {
-    return hash('sha256', implode(' > ', $path));
-}
-
-function normalizedPath(array $path): string {
-    return implode(
-        '/',
-        array_map('normalizedFolderName', $path)
-    );
-}
-
-function colorData(
-    float $start,
-    float $size,
-    int $i,
-    int $count
-): array {
-    $slice = $size / max(1, $count);
-    $s = $start + $i * $slice;
-    $h = fmod($s + $slice / 2 + 360, 360);
-
-    return [$s, $slice, $h];
-}
-
-/* =========================================================
-   DATABASE
-   ========================================================= */
-
-$db = new PDO('sqlite:' . $dbFile);
-
-$db->setAttribute(
-    PDO::ATTR_ERRMODE,
-    PDO::ERRMODE_EXCEPTION
-);
-
-$db->exec("
-    CREATE TABLE IF NOT EXISTS proyectos (
-        node_key TEXT PRIMARY KEY,
-        titulo TEXT NOT NULL DEFAULT '',
-        descripcion TEXT NOT NULL DEFAULT '',
-        estado TEXT NOT NULL DEFAULT 'pendiente',
-        actualizado TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-    )
-");
-
-$db->exec("
-    CREATE TABLE IF NOT EXISTS carpetas_proyectos (
-        ruta TEXT PRIMARY KEY,
-        node_key TEXT NOT NULL,
-        actualizado TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-    )
-");
-
-$db->exec("
-    CREATE INDEX IF NOT EXISTS idx_carpetas_node_key
-    ON carpetas_proyectos(node_key)
-");
-
-/* =========================================================
-   LEGACY MARKDOWN MIGRATION
-   ========================================================= */
-
-function parseMarkdownTree(string $file): array {
-    if (!is_file($file) || !is_readable($file)) {
-        return [];
-    }
-
-    $lines = file($file, FILE_IGNORE_NEW_LINES);
-
-    $root = [
-        'title' => 'ROOT',
-        'children' => []
-    ];
-
-    $stack = [];
-    $stack[] = &$root;
-
-    foreach ($lines as $line) {
-        if (!preg_match(
-            '/^(\s*)-\s*(.+?)\s*$/u',
-            $line,
-            $m
-        )) {
-            continue;
+// Devuelve las subcarpetas de una carpeta, ordenadas por nombre
+function subcarpetas($ruta) {
+    $lista = [];
+    foreach (scandir($ruta) as $nombre) {
+        if ($nombre[0] != '.' && is_dir($ruta . '/' . $nombre)) {
+            $lista[] = $nombre;
         }
+    }
+    return $lista;   // scandir ya las devuelve en orden alfabético
+}
 
-        $spaces = strlen(
-            str_replace("\t", '    ', $m[1])
-        );
+// Separa "003-Desarrollo web en entorno servidor" en ["003", "Desarrollo web en entorno servidor"]
+function separarNumero($nombre) {
+    if (preg_match('/^(\d+)\s*-\s*(.+)$/', $nombre, $partes)) {
+        return [$partes[1], $partes[2]];
+    }
+    return ['', $nombre];
+}
 
-        $level = intdiv($spaces, 4);
-        $title = trim($m[2]);
+// Convierte una ruta en enlace: cada trozo con rawurlencode (espacios, tildes...)
+function enlace($ruta) {
+    return implode('/', array_map('rawurlencode', explode('/', $ruta))) . '/';
+}
 
-        if ($title === '') {
-            continue;
-        }
+function h($texto) {
+    return htmlspecialchars((string)$texto);
+}
 
-        $node = [
-            'title' => $title,
-            'children' => []
+// ---------- Leer la carpeta ----------
+$modulos = [];   // carpetas que empiezan por número
+$otras = [];     // el resto de carpetas
+$archivos = [];  // archivos sueltos
+
+foreach (scandir(__DIR__) as $nombre) {
+    if ($nombre[0] == '.' || in_array($nombre, $ocultos)) {
+        continue;
+    }
+    $ruta = __DIR__ . '/' . $nombre;
+
+    if (is_dir($ruta)) {
+        [$numero, $titulo] = separarNumero($nombre);
+        $carpeta = [
+            'nombre'   => $nombre,
+            'numero'   => $numero,
+            'titulo'   => $titulo,
+            'unidades' => subcarpetas($ruta),
+            'fecha'    => filemtime($ruta),
         ];
-
-        while (count($stack) > $level + 1) {
-            array_pop($stack);
+        if ($numero != '') {
+            $modulos[] = $carpeta;
+        } else {
+            $otras[] = $carpeta;
         }
-
-        $parent = &$stack[count($stack) - 1];
-        $parent['children'][] = $node;
-
-        $idx = count($parent['children']) - 1;
-        $stack[] = &$parent['children'][$idx];
-
-        unset($parent);
-    }
-
-    return $root['children'];
-}
-
-function indexMarkdownTree(
-    array $nodes,
-    array $path = [],
-    array &$index = []
-): array {
-    foreach ($nodes as $node) {
-        $current = [...$path, $node['title']];
-        $lookup = normalizedPath($current);
-
-        if (!isset($index[$lookup])) {
-            $index[$lookup] = nodeKey($current);
-        }
-
-        indexMarkdownTree(
-            $node['children'],
-            $current,
-            $index
-        );
-    }
-
-    return $index;
-}
-
-/* =========================================================
-   REAL DIRECTORY TREE — MAXIMUM 3 LEVELS
-   ========================================================= */
-
-function readFolderTree(
-    string $directory,
-    int $depth = 0,
-    int $maxDepth = 3
-): array {
-
-    /*
-     * depth = 0 -> read level 1
-     * depth = 1 -> read level 2
-     * depth = 2 -> read level 3
-     * depth = 3 -> STOP
-     */
-
-    if ($depth >= $maxDepth) {
-        return [];
-    }
-
-    $excluded = [
-        '.git',
-        '.svn',
-        '.idea',
-        '.vscode',
-        'node_modules',
-        'vendor',
-        '__pycache__',
-        'venv',
-        '.venv',
-        'dist',
-        'build'
-    ];
-
-    if (!is_dir($directory) || !is_readable($directory)) {
-        return [];
-    }
-
-    $folders = [];
-
-    foreach (new DirectoryIterator($directory) as $entry) {
-        if (
-            $entry->isDot() ||
-            !$entry->isDir() ||
-            $entry->isLink()
-        ) {
-            continue;
-        }
-
-        $name = $entry->getFilename();
-
-        if (
-            in_array($name, $excluded, true) ||
-            str_starts_with($name, '.')
-        ) {
-            continue;
-        }
-
-        $folders[] = [
-            'title' => $name,
-            'children' => readFolderTree(
-                $entry->getPathname(),
-                $depth + 1,
-                $maxDepth
-            )
-        ];
-    }
-
-    usort(
-        $folders,
-        fn($a, $b) => strnatcasecmp(
-            $a['title'],
-            $b['title']
-        )
-    );
-
-    return $folders;
-}
-
-/* =========================================================
-   PERMANENT DIRECTORY / PROJECT MAPPINGS
-   ========================================================= */
-
-function loadFolderMappings(PDO $db): array {
-    $mappings = [];
-
-    foreach (
-        $db->query(
-            "SELECT ruta, node_key FROM carpetas_proyectos"
-        ) as $row
-    ) {
-        $mappings[$row['ruta']] = $row['node_key'];
-    }
-
-    return $mappings;
-}
-
-function assignFolderKeys(
-    array $nodes,
-    array $path,
-    array $markdownIndex,
-    array &$mappings,
-    PDO $db
-): array {
-    $result = [];
-
-    $insert = $db->prepare("
-        INSERT INTO carpetas_proyectos
-            (ruta, node_key, actualizado)
-        VALUES (?, ?, CURRENT_TIMESTAMP)
-        ON CONFLICT(ruta) DO NOTHING
-    ");
-
-    foreach ($nodes as $node) {
-        $current = [...$path, $node['title']];
-
-        $relativePath = implode('/', $current);
-        $lookup = normalizedPath($current);
-
-        /*
-         * Priority:
-         * 1. Existing SQLite mapping
-         * 2. Matching Markdown entry
-         * 3. New folder key
-         */
-
-        $key = $mappings[$relativePath]
-            ?? $markdownIndex[$lookup]
-            ?? nodeKey($current);
-
-        if (!isset($mappings[$relativePath])) {
-            $insert->execute([
-                $relativePath,
-                $key
-            ]);
-
-            $mappings[$relativePath] = $key;
-        }
-
-        $node['key'] = $key;
-
-        $node['children'] = assignFolderKeys(
-            $node['children'],
-            $current,
-            $markdownIndex,
-            $mappings,
-            $db
-        );
-
-        $result[] = $node;
-    }
-
-    return $result;
-}
-
-/* =========================================================
-   FOLDER URL
-   ========================================================= */
-
-function folderInfo(array $path): ?array {
-    global $folderRoot;
-
-    $directory = $folderRoot;
-
-    foreach ($path as $segment) {
-        $directory .= DIRECTORY_SEPARATOR . $segment;
-
-        if (!is_dir($directory)) {
-            return null;
-        }
-    }
-
-    return [
-        'url' => './' . implode(
-            '/',
-            array_map('rawurlencode', $path)
-        ) . '/',
-        'name' => end($path)
-    ];
-}
-
-/* =========================================================
-   LOAD TREE AND MIGRATE
-   ========================================================= */
-
-$folderTree = readFolderTree(
-    $folderRoot,
-    0,
-    $maxDepth
-);
-
-$markdownTree = parseMarkdownTree($mdFile);
-$markdownIndex = indexMarkdownTree($markdownTree);
-
-$mappings = loadFolderMappings($db);
-
-$db->beginTransaction();
-
-try {
-    $tree = assignFolderKeys(
-        $folderTree,
-        [],
-        $markdownIndex,
-        $mappings,
-        $db
-    );
-
-    $db->commit();
-
-} catch (Throwable $e) {
-    $db->rollBack();
-    throw $e;
-}
-
-/* =========================================================
-   AJAX PROJECT SAVING
-   ========================================================= */
-
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $key = trim((string)($_POST['node_key'] ?? ''));
-    $title = trim((string)($_POST['titulo'] ?? ''));
-    $description = trim(
-        (string)($_POST['descripcion'] ?? '')
-    );
-    $status = (string)($_POST['estado'] ?? 'pendiente');
-
-    header('Content-Type: application/json; charset=utf-8');
-
-    if (!preg_match('/^[a-f0-9]{64}$/', $key)) {
-        http_response_code(400);
-
-        echo json_encode([
-            'ok' => false,
-            'error' => 'Clave no válida'
-        ]);
-
-        exit;
-    }
-
-    /*
-     * Verify that the key belongs to an indexed directory,
-     * not merely an old mapping from a deeper level.
-     */
-    $activeKeys = [];
-
-    $collectKeys = function (array $nodes) use (&$collectKeys, &$activeKeys): void {
-        foreach ($nodes as $node) {
-            $activeKeys[$node['key']] = true;
-            $collectKeys($node['children']);
-        }
-    };
-
-    $collectKeys($tree);
-
-    if (!isset($activeKeys[$key])) {
-        http_response_code(404);
-
-        echo json_encode([
-            'ok' => false,
-            'error' => 'Proyecto no encontrado entre los niveles indexados'
-        ]);
-
-        exit;
-    }
-
-    $st = $db->prepare("
-        INSERT INTO proyectos
-            (
-                node_key,
-                titulo,
-                descripcion,
-                estado,
-                actualizado
-            )
-        VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP)
-        ON CONFLICT(node_key)
-        DO UPDATE SET
-            titulo = excluded.titulo,
-            descripcion = excluded.descripcion,
-            estado = excluded.estado,
-            actualizado = CURRENT_TIMESTAMP
-    ");
-
-    $st->execute([
-        $key,
-        $title,
-        $description,
-        $status
-    ]);
-
-    if (($_POST['ajax'] ?? '') === '1') {
-        echo json_encode(['ok' => true]);
-        exit;
-    }
-
-    header('Location: ' . $_SERVER['PHP_SELF']);
-    exit;
-}
-
-/* =========================================================
-   LOAD PROJECTS
-   ========================================================= */
-
-$projects = [];
-
-foreach (
-    $db->query("SELECT * FROM proyectos") as $row
-) {
-    $projects[$row['node_key']] = $row;
-}
-
-/* =========================================================
-   RENDER
-   ========================================================= */
-
-function renderRows(
-    array $nodes,
-    array $path,
-    array $projects,
-    float $start = 0,
-    float $size = 360,
-    int $depth = 0
-): void {
-    $count = count($nodes);
-
-    foreach ($nodes as $i => $node) {
-        [$s, $slice, $hue] = colorData(
-            $start,
-            $size,
-            $i,
-            $count
-        );
-
-        $currentPath = [...$path, $node['title']];
-        $key = $node['key'];
-
-        $folderLink = folderInfo($currentPath);
-        $project = $projects[$key] ?? null;
-
-        $hasChildren = count($node['children']) > 0;
-
-        $sat = max(42, 64 - $depth * 3);
-        $light = min(92, 78 + $depth * 3);
-
-        $search = mb_strtolower(
-            implode(' ', $currentPath) . ' ' .
-            ($project['titulo'] ?? '') . ' ' .
-            ($project['descripcion'] ?? ''),
-            'UTF-8'
-        );
-        ?>
-
-        <section
-            class="pair-node depth-<?= $depth ?>"
-            data-key="<?= h($key) ?>"
-            data-level="<?= $depth ?>"
-            data-search="<?= h($search) ?>"
-            style="
-                --hue:<?= $hue ?>;
-                --sat:<?= $sat ?>%;
-                --light:<?= $light ?>%;
-                --depth:<?= $depth ?>
-            "
-        >
-
-            <div class="pair-row">
-
-                <div class="curriculum-cell">
-
-                    <button
-                        class="toggle <?= $hasChildren ? '' : 'empty' ?>"
-                        type="button"
-                    ><?= $hasChildren ? '▾' : '•' ?></button>
-
-                    <div class="cell-copy">
-
-                        <span class="level-label">
-                            NIVEL <?= $depth + 1 ?>
-                        </span>
-
-                        <?php if ($folderLink): ?>
-
-                            <a
-                                class="folder-link"
-                                href="<?= h($folderLink['url']) ?>"
-                                title="Abrir carpeta: <?= h($folderLink['name']) ?>"
-                            ><?= h($folderLink['name']) ?></a>
-
-                        <?php else: ?>
-
-                            <strong>
-                                <?= h($node['title']) ?>
-                            </strong>
-
-                        <?php endif; ?>
-
-                    </div>
-
-                </div>
-
-                <div class="project-cell">
-
-                    <input
-                        class="inline-project-title"
-                        type="text"
-                        data-key="<?= h($key) ?>"
-                        value="<?= h($project['titulo'] ?? '') ?>"
-                        placeholder="Escribe el proyecto…"
-                        aria-label="Proyecto para <?= h($node['title']) ?>"
-                    >
-
-                    <span
-                        class="save-state"
-                        aria-live="polite"
-                    ></span>
-
-                </div>
-
-            </div>
-
-            <?php if ($hasChildren): ?>
-
-                <div class="pair-children">
-
-                    <?php
-                    renderRows(
-                        $node['children'],
-                        $currentPath,
-                        $projects,
-                        $s,
-                        $slice,
-                        $depth + 1
-                    );
-                    ?>
-
-                </div>
-
-            <?php endif; ?>
-
-        </section>
-
-        <?php
+    } else {
+        $archivos[] = ['nombre' => $nombre, 'tamano' => filesize($ruta)];
     }
 }
+
+$simulacro = enlace('003-Desarrollo web en entorno servidor/simulacro examen');
 ?>
-
-<!doctype html>
+<!DOCTYPE html>
 <html lang="es">
-
 <head>
-    <meta charset="utf-8">
-
-    <meta
-        name="viewport"
-        content="width=device-width,initial-scale=1"
-    >
-
-    <title>Mapa curricular y proyectos</title>
-
-    <link rel="stylesheet" href="style.css">
-
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2º DAW · Andrés</title>
     <style>
-        .cell-copy .folder-link,
-        .cell-copy .folder-link:link,
-        .cell-copy .folder-link:visited,
-        .cell-copy .folder-link:hover,
-        .cell-copy .folder-link:active {
-            color: inherit !important;
-            font: inherit !important;
-            font-weight: 700 !important;
-            text-decoration: none !important;
-            border: 0 !important;
-            background: transparent !important;
+        /* Estilo elegante: casi negro, grises cálidos y un único detalle dorado */
+        :root {
+            --fondo: #0e0e10;
+            --tarjeta: #151518;
+            --hover: #1b1b1f;
+            --borde: #26262b;
+            --texto: #e9e6df;
+            --suave: #8c8880;
+            --acento: #c8a96a;
+            --serif: Georgia, "Times New Roman", serif;
         }
 
-        .pair-row > .curriculum-cell {
-            border-radius: 999px 0 0 999px !important;
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            font-family: system-ui, "Segoe UI", Arial, sans-serif;
+            background: var(--fondo);
+            color: var(--texto);
+            letter-spacing: 0.01em;
         }
 
-        .pair-row > .project-cell {
-            border-radius: 0 999px 999px 0 !important;
+        a { color: inherit; text-decoration: none; }
+
+        /* ---------- Cabecera ---------- */
+        header {
+            max-width: 1250px;
+            margin: 0 auto;
+            padding: 48px 40px 32px;
+            border-bottom: 1px solid var(--borde);
         }
 
-        .pair-node {
-            border-radius: 32px;
+        .arriba {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            flex-wrap: wrap;
+            gap: 20px;
         }
 
-        .pair-node > .pair-row {
-            border-radius: 999px;
+        .marca { display: flex; align-items: center; gap: 18px; }
+
+        /* Monograma: iniciales en serif dentro de un círculo fino dorado */
+        .logo {
+            width: 56px; height: 56px;
+            border-radius: 50%;
+            border: 1px solid var(--acento);
+            color: var(--acento);
+            display: flex; align-items: center; justify-content: center;
+            font-family: var(--serif);
+            font-size: 1.25rem;
+            letter-spacing: 0.05em;
+            flex-shrink: 0;
         }
+
+        h1 {
+            margin: 0;
+            font-family: var(--serif);
+            font-weight: normal;
+            font-size: 2.3rem;
+            letter-spacing: 0;
+        }
+
+        .sub {
+            margin: 6px 0 0;
+            color: var(--suave);
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.14em;
+        }
+
+        .estado, .ruta {
+            display: flex; gap: 18px; flex-wrap: wrap;
+            align-items: center;
+            color: var(--suave);
+            font-size: 0.85rem;
+        }
+
+        .ruta a:hover, .estado a:hover { color: var(--texto); }
+
+        .estado .ok::before {
+            content: "";
+            display: inline-block;
+            width: 6px; height: 6px;
+            border-radius: 50%;
+            background: var(--acento);
+            margin-right: 8px;
+            vertical-align: middle;
+        }
+
+        .barra { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 30px; align-items: center; }
+
+        #buscador {
+            flex: 1;
+            max-width: 520px;
+            padding: 12px 2px;
+            border: 0;
+            border-bottom: 1px solid var(--borde);
+            background: transparent;
+            color: var(--texto);
+            font: inherit;
+            font-size: 1rem;
+            transition: border-color 0.2s;
+        }
+
+        #buscador:focus { outline: none; border-bottom-color: var(--acento); }
+        #buscador::placeholder { color: var(--suave); }
+
+        .boton {
+            padding: 10px 18px;
+            border: 1px solid var(--borde);
+            border-radius: 2px;
+            color: var(--suave);
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            transition: color 0.2s, border-color 0.2s;
+        }
+
+        .boton:hover { color: var(--texto); border-color: var(--suave); }
+        .boton.destacado { border-color: var(--acento); color: var(--acento); }
+        .boton.destacado:hover { background: var(--acento); color: var(--fondo); }
+
+        main { max-width: 1250px; margin: 0 auto; padding: 12px 40px 40px; }
+
+        /* Títulos de sección con una línea fina al lado */
+        h2 {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.2em;
+            color: var(--suave);
+            margin: 40px 0 18px;
+        }
+
+        h2::after {
+            content: "";
+            flex: 1;
+            height: 1px;
+            background: var(--borde);
+        }
+
+        /* ---------- Tarjetas ---------- */
+        .rejilla {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 12px;
+        }
+
+        .tarjeta {
+            background: var(--tarjeta);
+            border: 1px solid var(--borde);
+            padding: 20px;
+            display: flex;
+            gap: 14px;
+            align-items: flex-start;
+            transition: background 0.2s;
+        }
+
+        .tarjeta:hover { background: var(--hover); border-color: #3a3426; }
+        .tarjeta:hover strong { color: var(--acento); }
+
+        .icono {
+            font-family: var(--serif);
+            color: var(--acento);
+            font-size: 1.05rem;
+            min-width: 26px;
+            padding-top: 1px;
+        }
+
+        .tarjeta strong {
+            display: block;
+            font-weight: 500;
+            word-break: break-word;
+            transition: color 0.2s;
+        }
+
+        .tarjeta small { color: var(--suave); display: block; margin-top: 4px; font-size: 0.8rem; }
+
+        .etiqueta {
+            display: inline-block;
+            margin-top: 8px;
+            font-size: 0.68rem;
+            text-transform: uppercase;
+            letter-spacing: 0.12em;
+            color: var(--suave);
+            border: 1px solid var(--borde);
+            padding: 2px 7px;
+        }
+
+        .etiqueta.web { color: var(--acento); border-color: #4a3f2a; }
+
+        .oculto { display: none !important; }
+        .sin-resultados { color: var(--suave); display: none; }
+
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--borde); }
+
+        footer {
+            max-width: 1250px;
+            margin: 0 auto;
+            padding: 28px 40px 40px;
+            border-top: 1px solid var(--borde);
+            color: var(--suave);
+            font-size: 0.78rem;
+        }
+
+        footer a { border-bottom: 1px solid var(--borde); }
+        footer a:hover { color: var(--texto); }
+
+        @media (max-width: 600px) {
+            header, main, footer { padding-left: 20px; padding-right: 20px; }
+            h1 { font-size: 1.8rem; }
+        }
+
+        /* ---------- Módulos (solo en 2-DAW) ---------- */
+        .modulos {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+            gap: 12px;
+        }
+
+        .modulo { background: var(--tarjeta); border: 1px solid var(--borde); padding: 26px; }
+
+        .modulo-cabecera { display: flex; gap: 18px; align-items: baseline; }
+
+        .numero {
+            font-family: var(--serif);
+            color: var(--acento);
+            font-size: 1.6rem;
+        }
+
+        .modulo h3 {
+            margin: 0;
+            font-family: var(--serif);
+            font-weight: normal;
+            font-size: 1.3rem;
+            line-height: 1.25;
+        }
+
+        .modulo h3 a:hover { color: var(--acento); }
+        .modulo small { color: var(--suave); font-size: 0.78rem; display: block; margin-top: 6px; }
+
+        .unidades {
+            list-style: none;
+            padding: 0;
+            margin: 18px 0 0;
+            border-top: 1px solid var(--borde);
+            max-height: 270px;
+            overflow-y: auto;
+        }
+
+        .unidades a {
+            display: flex;
+            gap: 12px;
+            padding: 9px 0;
+            font-size: 0.9rem;
+            border-bottom: 1px solid #1d1d22;
+            transition: color 0.2s, padding 0.2s;
+        }
+
+        .unidades a:hover { color: var(--acento); padding-left: 6px; }
+        .unidades .n { color: var(--suave); font-size: 0.78rem; min-width: 30px; padding-top: 2px; }
     </style>
 </head>
-
 <body>
 
-<header class="topbar">
-
-    <div>
-        <span class="kicker">
-            VELNORA · MAPA CURRICULAR
-        </span>
-
-        <h1>Currículo ↔ Proyectos</h1>
+<header>
+    <div class="arriba">
+        <div class="marca">
+            <a class="logo" href="/" title="Volver a localhost">AR</a>
+            <div>
+                <h1>2º DAW</h1>
+                <p class="sub">Desarrollo de Aplicaciones Web · CEAC FP</p>
+            </div>
+        </div>
+        <div class="ruta"><span><a href="/">localhost</a> &nbsp;/&nbsp; 2-DAW</span></div>
     </div>
-
-    <div class="toolbar">
-
-        <input
-            id="search"
-            type="search"
-            placeholder="Buscar carpeta o proyecto…"
-        >
-
-        <button id="expand" type="button">
-            Expandir
-        </button>
-
-        <button id="collapse" type="button">
-            Contraer
-        </button>
-
+    <div class="barra">
+        <input type="search" id="buscador" placeholder="Buscar módulo o unidad…  (pulsa / para escribir)" autofocus>
+        <a class="boton destacado" href="<?= h($simulacro) ?>">Simulacro de examen</a>
+        <a class="boton" href="/">← localhost</a>
     </div>
-
 </header>
 
-<div class="column-heads">
-    <div>
-        CARPETAS · SUBCARPETAS · CONTENIDOS
+<main>
+    <h2>Módulos (<?= count($modulos) ?>)</h2>
+    <div class="modulos">
+        <?php foreach ($modulos as $i => $modulo): ?>
+            <section class="modulo buscable">
+                <div class="modulo-cabecera">
+                    <span class="numero"><?= h($modulo['numero']) ?></span>
+                    <div>
+                        <h3><a href="<?= h(enlace($modulo['nombre'])) ?>"><?= h($modulo['titulo']) ?></a></h3>
+                        <small><?= count($modulo['unidades']) ?> unidades · modificado el <?= date('d/m/Y', $modulo['fecha']) ?></small>
+                    </div>
+                </div>
+                <ul class="unidades">
+                    <?php foreach ($modulo['unidades'] as $unidad): ?>
+                        <?php [$numero, $titulo] = separarNumero($unidad); ?>
+                        <li class="unidad">
+                            <a href="<?= h(enlace($modulo['nombre'] . '/' . $unidad)) ?>">
+                                <span class="n"><?= h($numero) ?></span>
+                                <span><?= h($titulo) ?></span>
+                            </a>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+            </section>
+        <?php endforeach; ?>
     </div>
+    <p class="sin-resultados" id="sinResultados">No hay ningún módulo ni unidad con ese nombre.</p>
 
-    <div>
-        PROYECTOS ASOCIADOS
-    </div>
-</div>
+    <?php if (count($otras) > 0): ?>
+        <h2>Otras carpetas</h2>
+        <div class="rejilla">
+            <?php foreach ($otras as $carpeta): ?>
+                <a class="tarjeta buscable" href="<?= h(enlace($carpeta['nombre'])) ?>">
+                    <span class="icono"><?= h(mb_strtoupper(mb_substr($carpeta['nombre'], 0, 1))) ?></span>
+                    <span>
+                        <strong><?= h($carpeta['nombre']) ?></strong>
+                        <small><?= count($carpeta['unidades']) ?> carpetas · <?= date('d/m/Y', $carpeta['fecha']) ?></small>
+                    </span>
+                </a>
+            <?php endforeach; ?>
+        </div>
+    <?php endif; ?>
 
-<main id="map">
-    <?php renderRows($tree, [], $projects); ?>
+    <?php if (count($archivos) > 0): ?>
+        <h2>Archivos</h2>
+        <div class="rejilla">
+            <?php foreach ($archivos as $archivo): ?>
+                <a class="tarjeta buscable" href="<?= h(rawurlencode($archivo['nombre'])) ?>">
+                    <!-- La extensión del archivo (md, py...) en vez de un icono -->
+                    <span class="icono"><?= h(strtolower(pathinfo($archivo['nombre'], PATHINFO_EXTENSION))) ?></span>
+                    <span>
+                        <strong><?= h($archivo['nombre']) ?></strong>
+                        <small><?= round($archivo['tamano'] / 1024, 1) ?> KB</small>
+                    </span>
+                </a>
+            <?php endforeach; ?>
+        </div>
+    <?php endif; ?>
 </main>
 
-<script src="app.js"></script>
+<footer>
+    C:\xaampp\htdocs\2-DAW · El mapa curricular anterior está guardado en <a href="index_original.php">index_original.php</a>
+</footer>
+
+<script>
+    const buscador = document.getElementById('buscador');
+
+    // Filtra mientras escribes. En los módulos, si coincide el nombre del módulo
+    // se ven todas sus unidades; si no, solo las unidades que coinciden.
+    buscador.addEventListener('input', function () {
+        const texto = buscador.value.toLowerCase();
+        let visibles = 0;
+
+        document.querySelectorAll('.buscable').forEach(function (bloque) {
+            if (bloque.classList.contains('modulo')) {
+                const titulo = bloque.querySelector('h3').textContent.toLowerCase();
+                const coincideModulo = titulo.includes(texto);
+                let unidadesVisibles = 0;
+
+                bloque.querySelectorAll('.unidad').forEach(function (unidad) {
+                    const coincide = coincideModulo || unidad.textContent.toLowerCase().includes(texto);
+                    unidad.classList.toggle('oculto', !coincide);   // toggle(clase, condición)
+                    if (coincide) unidadesVisibles++;
+                });
+
+                const seVe = coincideModulo || unidadesVisibles > 0;
+                bloque.classList.toggle('oculto', !seVe);
+                if (seVe) visibles++;
+            } else {
+                const seVe = bloque.textContent.toLowerCase().includes(texto);
+                bloque.classList.toggle('oculto', !seVe);
+                if (seVe) visibles++;
+            }
+        });
+
+        document.getElementById('sinResultados').style.display = visibles == 0 ? 'block' : 'none';
+    });
+
+    // Atajo: pulsar "/" pone el cursor en el buscador
+    document.addEventListener('keydown', function (evento) {
+        if (evento.key == '/' && document.activeElement != buscador) {
+            evento.preventDefault();
+            buscador.focus();
+        }
+    });
+</script>
 
 </body>
 </html>
-

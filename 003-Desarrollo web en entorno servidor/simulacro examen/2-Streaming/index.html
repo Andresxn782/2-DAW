@@ -1,0 +1,892 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Cineteca · Películas</title>
+    <link rel="stylesheet" href="estilos.css?v=4"> <!-- ?v=4 obliga al navegador a descargar el CSS nuevo -->
+    <!--
+      Mejoras que he añadido:
+       - Buscador por título y desplegable de géneros (el filtro se hace en el servidor).
+       - Favoritos: un corazón en cada película y un botón para ver solo mis favoritos.
+       - En la tarjeta pongo el género y el año. La descripción sale en el reproductor.
+       - Mensajes: "Cargando...", "No hay resultados", "Has llegado al final".
+       - El scroll infinito para cuando el servidor dice que no hay más (hayMas).
+       - Aviso si el vídeo no existe.
+
+      Mejoras visuales (estilo Netflix):
+       - Cabecera fija que se oscurece al bajar.
+       - Portada con la película destacada de la semana.
+       - Top 10 de las más vistas del mes, con el número grande al lado.
+       - Filas por categoría que se van cargando según bajas, con flechas para moverlas.
+       - Carruseles que pasan solos entre las filas (Animación y Aventura).
+       - Al buscar o filtrar se cambia a la vista de rejilla de antes.
+
+      Mejoras de la segunda versión:
+       - Cuentas de usuario: "Entrar" y "Crear cuenta" en la cabecera. Mi lista se guarda en la base de datos.
+       - Ficha de cada película (al pulsar la carátula) con "Más títulos de este género".
+       - "Seguir viendo": se guarda el segundo en el que te quedaste y la película continúa desde ahí.
+         Las tarjetas empezadas llevan una barra roja con lo que llevas visto.
+       - El top 10 cuenta una sola vista por persona, película y mes.
+    -->
+  </head>
+  <body>
+
+    <!-- Mejora visual: cabecera fija con el logo, el buscador y los filtros -->
+    <!-- Inicio y Mis favoritos son botones; el buscador y el desplegable de géneros van en un formulario -->
+    <header class="cabecera" id="cabecera">
+      <a href="#" class="logo" id="logo">CINETECA</a>
+      <button type="button" class="enlace" id="botonInicio">Inicio</button>
+      <button type="button" class="enlace" id="soloFavoritos">♡ Mis favoritos</button>
+      <form class="filtros" id="filtros">
+        <input type="search" id="buscar" placeholder="Buscar película...">
+        <select id="genero">
+          <option value="">Todos los géneros</option>
+        </select>
+      </form>
+      <!-- Mejora: cuenta de usuario (el JavaScript pone "Entrar" o el nombre y "Salir") -->
+      <div class="cuenta" id="cuenta">
+        <button type="button" class="boton-cuenta" id="botonEntrar">Entrar</button>
+      </div>
+    </header>
+
+    <!-- ===== VISTA DE INICIO (tipo Netflix) ===== -->
+    <div id="portada">
+
+      <!-- Película destacada de la semana (la rellena el JavaScript) -->
+      <!-- Los elementos vacíos (h1, p, img) los rellena cargarInicio() con los datos que manda el servidor -->
+      <section class="destacada" id="destacada">
+        <div class="destacada-fondo" id="destacadaFondo"></div>
+        <div class="destacada-contenido">
+          <span class="etiqueta">★ Destacada de la semana</span>
+          <h1 id="destacadaTitulo"></h1>
+          <p class="meta" id="destacadaMeta"></p>
+          <p class="descripcion" id="destacadaDescripcion"></p>
+          <div class="botones">
+            <button type="button" class="boton-reproducir" id="destacadaReproducir">▶ Reproducir</button>
+            <button type="button" class="boton-lista" id="destacadaLista">♡ Mi lista</button>
+          </div>
+        </div>
+        <img class="destacada-poster" id="destacadaPoster" src="" alt="">
+      </section>
+
+      <!-- Aquí se van añadiendo el top 10, las filas y los carruseles -->
+      <div id="filas"></div>
+    </div>
+
+    <!-- ===== VISTA DE RESULTADOS (búsqueda, género o favoritos) ===== -->
+    <div id="resultados" hidden>
+      <p class="titulo-resultados" id="tituloResultados"></p>
+      <main></main>
+    </div>
+
+    <p id="estado" class="estado"></p>
+
+    <!-- Plantilla de una tarjeta. <template> no se ve: el JavaScript la copia por cada película -->
+    <template id="titulo">
+      <article>
+        <button type="button" class="favorito">♡</button>
+        <img src="[imagen]">
+        <div class="barra-progreso" hidden><div></div></div>
+        <h3>[titulo]</h3>
+        <p>[genero]</p>
+      </article>
+    </template>
+    <!-- Ventana del reproductor (hidden = oculta hasta que se pulsa una película) -->
+    <div id="modal-video" class="modal-video" role="dialog" aria-modal="true" aria-label="Reproductor de película" hidden>
+      <div class="modal-contenido">
+        <button id="cerrar-video" class="cerrar-video" type="button" aria-label="Cerrar reproductor">&times;</button>
+        <!-- preload="none": el vídeo no se descarga hasta que se abre la ventana -->
+        <h2 id="titulo-video"></h2>
+        <video id="reproductor" controls playsinline preload="none"></video>
+        <p id="descripcion-video" class="descripcion-video"></p>
+      </div>
+    </div>
+    <!-- Mejora: ficha de una película -->
+    <div id="modal-ficha" class="modal-ficha" role="dialog" aria-modal="true" aria-label="Ficha de la película" hidden>
+      <div class="ficha">
+        <button id="cerrar-ficha" class="cerrar-video" type="button" aria-label="Cerrar ficha">&times;</button>
+        <!-- Arriba la carátula con sus datos y los botones; debajo, otras películas del mismo género -->
+        <div class="ficha-cabecera">
+          <div class="ficha-fondo" id="fichaFondo"></div>
+          <img class="ficha-poster" id="fichaPoster" src="" alt="">
+          <div class="ficha-texto">
+            <h2 id="fichaTitulo"></h2>
+            <p class="meta" id="fichaMeta"></p>
+            <p class="descripcion" id="fichaDescripcion"></p>
+            <p class="ficha-progreso" id="fichaProgreso" hidden></p>
+            <div class="botones">
+              <button type="button" class="boton-reproducir" id="fichaReproducir">▶ Reproducir</button>
+              <button type="button" class="boton-lista" id="fichaLista">♡ Mi lista</button>
+            </div>
+          </div>
+        </div>
+        <h3 class="ficha-subtitulo" id="fichaRelacionadasTitulo"></h3>
+        <div class="ficha-relacionadas" id="fichaRelacionadas"></div>
+      </div>
+    </div>
+
+    <!-- Mejora: ventana para entrar o crear una cuenta -->
+    <div id="modal-cuenta" class="modal-cuenta" role="dialog" aria-modal="true" aria-label="Entrar en tu cuenta" hidden>
+      <form class="caja-cuenta" id="formCuenta">
+        <button id="cerrar-cuenta" class="cerrar-video" type="button" aria-label="Cerrar">&times;</button>
+        <h2 id="tituloCuenta">Entrar</h2>
+        <p class="sub-cuenta">Guarda tu lista y sigue viendo desde cualquier navegador.</p>
+        <!-- El mismo formulario sirve para entrar y para crear cuenta: el campo Nombre solo se enseña al crear -->
+        <label id="campoNombre" hidden>Nombre <input type="text" name="nombre" maxlength="40" autocomplete="name"></label>
+        <label>Usuario <input type="text" name="usuario" required maxlength="20" autocomplete="username"></label>
+        <label>Contraseña <input type="password" name="contrasena" required minlength="6" autocomplete="current-password"></label>
+        <p class="error-cuenta" id="errorCuenta"></p>
+        <button type="submit" class="boton-reproducir boton-enviar" id="botonCuentaEnviar">Entrar</button>
+        <p class="cambiar-cuenta"><span id="textoCambio">¿No tienes cuenta?</span> <button type="button" id="botonCambio">Crear una</button></p>
+      </form>
+    </div>
+
+    <!-- Mejora: aviso pequeño abajo (por ejemplo "Entra para guardar tu lista") -->
+    <div id="aviso" class="aviso" hidden></div>
+
+    <!-- Elemento invisible al final de la página: cuando aparece en pantalla, cargo más -->
+    <div id="sentinela" aria-hidden="true"></div>
+    <script>
+      let multiplicador = 0;         // qué trozo de 10 películas toca pedir en la rejilla
+      let cargando = false;          // true mientras hay una petición en marcha (para no pedir dos veces)
+      let terminado = false;         // true cuando ya no quedan más películas
+      let soloFavoritos = false;     // ¿estoy viendo solo los favoritos?
+      // Mejora visual: carátulas nuevas. "?v=2" obliga al navegador a descargarlas
+      // y no enseñar las antiguas que tiene guardadas en caché (se llaman igual)
+      const versionImagenes = "?v=2";
+      let modo = "inicio";           // Mejora visual: "inicio" (filas) o "resultados" (rejilla)
+      // Guardo los elementos de la página que voy a usar
+      const contenedor = document.querySelector("main");        // rejilla de resultados
+      const plantilla = document.querySelector("#titulo");      // <template> de la tarjeta
+      const sentinela = document.querySelector("#sentinela");   // elemento del final de la página
+      const estado = document.querySelector("#estado");         // texto "Cargando...", "Has llegado al final"...
+      // Buscador, desplegable de géneros y botón de favoritos de la cabecera
+      const entradaBuscar = document.querySelector("#buscar");
+      const selectorGenero = document.querySelector("#genero");
+      const botonFavoritos = document.querySelector("#soloFavoritos");
+
+      // Elementos de la ventana del reproductor
+      const modal = document.querySelector("#modal-video");
+      const reproductor = document.querySelector("#reproductor");
+      const tituloVideo = document.querySelector("#titulo-video");
+      const descripcionVideo = document.querySelector("#descripcion-video");
+      const cerrarVideo = document.querySelector("#cerrar-video");
+      let focoAnterior = null;       // elemento que tenía el foco antes de abrir el vídeo
+
+      let peliculaActual = null;     // Mejora: película que se está viendo (para guardar el progreso)
+      let ultimoGuardado = 0;        // momento (en ms) en el que guardé el progreso por última vez
+
+      // Abre la ventana del reproductor con la película que le paso.
+      // Mejora: si ya la había empezado, continúa desde el segundo en el que se quedó.
+      function abrirVideo(dato) {
+        cerrarFicha(false);           // si la ficha estaba abierta, la cierro
+        peliculaActual = dato;
+        focoAnterior = document.activeElement;
+        const numero = String(dato.id).padStart(3, "0");   // 7 -> "007" (los vídeos se llaman 001.mp4, 002.mp4...)
+        tituloVideo.textContent = dato.titulo;
+        // Debajo del vídeo pongo el género, el año y la descripción
+        descripcionVideo.textContent = dato.genero + " · " + dato.anio + " — " + dato.descripcion;
+        reproductor.src = "video/" + numero + ".mp4";      // ruta del vídeo
+        // Cuando el navegador ya sabe lo que dura el vídeo, salto al segundo guardado
+        reproductor.onloadedmetadata = function () {
+          if (dato.segundos > 0 && dato.segundos < reproductor.duration - 1) {
+            reproductor.currentTime = dato.segundos;
+          }
+        };
+        modal.hidden = false;                              // enseño la ventana
+        document.body.style.overflow = "hidden";           // bloqueo el scroll de la página de detrás
+        cerrarVideo.focus();
+        reproductor.play().catch(() => {});                // intento reproducir (si el navegador no deja, no pasa nada)
+
+        // Mejora visual: aviso al servidor de que se ha visto, para el top 10 del mes
+        const datos = new FormData();
+        datos.append("id", dato.id);
+        fetch("servidor.php?accion=ver", { method: "POST", body: datos });
+      }
+      // Mejora: envío al servidor por dónde va el vídeo
+      function guardarProgreso() {
+        // Si no hay película abierta o el vídeo aún no ha cargado, no guardo nada.
+        // FormData prepara los datos como si fuera un formulario y fetch los manda por POST
+        if (!peliculaActual || !reproductor.duration) return;
+        const datos = new FormData();
+        datos.append("id", peliculaActual.id);
+        datos.append("segundos", reproductor.currentTime);
+        datos.append("duracion", reproductor.duration);
+        fetch("servidor.php?accion=progreso", { method: "POST", body: datos });
+        // Lo apunto también en el objeto, por si vuelve a abrirla sin recargar la página
+        peliculaActual.segundos = reproductor.currentTime;
+        peliculaActual.progreso = Math.round(reproductor.currentTime / reproductor.duration * 100);
+        ultimoGuardado = Date.now();
+      }
+      // Mientras se reproduce, guardo como mucho cada 2 segundos (los vídeos de ejemplo duran 10)
+      reproductor.addEventListener("timeupdate", function () {
+        if (Date.now() - ultimoGuardado > 2000) guardarProgreso();
+      });
+      reproductor.addEventListener("pause", guardarProgreso);
+      reproductor.addEventListener("ended", guardarProgreso);
+
+      // Cierra el reproductor
+      function cerrarModal() {
+        guardarProgreso();                     // Mejora: guardo por dónde iba
+        peliculaActual = null;
+        reproductor.pause();                   // paro el vídeo
+        reproductor.removeAttribute("src");    // le quito la fuente...
+        reproductor.load();                    // ...y recargo, así deja de descargarse
+        modal.hidden = true;                   // escondo la ventana
+        document.body.style.overflow = "";     // vuelvo a dejar hacer scroll
+        if (focoAnterior) focoAnterior.focus();
+      }
+      // Si el vídeo no se puede cargar, lo aviso
+      reproductor.addEventListener("error", function () {
+        if (reproductor.getAttribute("src")) {
+          descripcionVideo.textContent = "Este vídeo no está disponible.";
+        }
+      });
+      cerrarVideo.addEventListener("click", cerrarModal);                                    // botón ×
+      modal.addEventListener("click", e => { if (e.target === modal) cerrarModal(); });     // clic en el fondo oscuro
+      // Tecla Escape: cierra la ventana que esté abierta
+      document.addEventListener("keydown", e => {
+        if (e.key !== "Escape") return;
+        if (!modal.hidden) cerrarModal();
+        else if (!modalFicha.hidden) cerrarFicha(true);
+        else if (!modalCuenta.hidden) cerrarCuenta();
+      });
+
+      // ---------- Favoritos ----------
+      function pintarCorazon(boton, esFavorito) {
+        // El botón grande de la destacada lleva texto ("Mi lista"); los de las tarjetas solo el corazón
+        // El botón grande ("Mi lista") lleva texto; el de la tarjeta solo el corazón.
+        // La clase "activo" lo pinta de rojo cuando es favorita
+        if (boton.classList.contains("boton-lista")) {
+          boton.textContent = esFavorito ? "♥ En mi lista" : "♡ Mi lista";
+        } else {
+          boton.textContent = esFavorito ? "♥" : "♡";
+        }
+        if (esFavorito) {
+          boton.classList.add("activo");
+        } else {
+          boton.classList.remove("activo");
+        }
+      }
+
+      // Marca o desmarca una película como favorita en el servidor.
+      // async/await: await espera a que llegue la respuesta antes de seguir
+      async function cambiarFavorito(dato, boton) {
+        const datos = new FormData();
+        datos.append("id", dato.id);
+        const respuesta = await fetch("servidor.php?accion=favorito", { method: "POST", body: datos });
+        const json = await respuesta.json();     // {ok: true, favorito: true/false, guardadoEnCuenta: ...}
+        dato.favorito = json.favorito;
+        pintarCorazon(boton, json.favorito);
+        // Mejora: si no ha entrado, le recuerdo (una vez) que sin cuenta la lista se pierde al cerrar
+        if (json.favorito && !json.guardadoEnCuenta && !avisoListaVisto) {
+          avisoListaVisto = true;
+          mostrarAviso("Añadida a tu lista. Entra o crea una cuenta para no perderla al cerrar el navegador.");
+        }
+        // Si estoy viendo solo favoritos y quito uno, quito también su tarjeta
+        if (modo == "resultados" && soloFavoritos && !json.favorito) {
+          boton.parentElement.remove();
+        }
+      }
+
+      // ---------- Crear una tarjeta (sirve para la rejilla y para las filas) ----------
+      function crearTarjeta(dato) {
+        const instancia = plantilla.content.cloneNode(true);   // copio el contenido del <template>
+        const tarjeta = instancia.querySelector("article");
+        tarjeta.tabIndex = 0;                                    // se puede llegar a la tarjeta con el tabulador
+        tarjeta.setAttribute("role", "button");
+        tarjeta.setAttribute("aria-label", "Ver ficha de " + dato.titulo);
+        tarjeta.addEventListener("click", () => abrirFicha(dato));   // Mejora: clic en la tarjeta: abrir su ficha
+        // Con el teclado, Enter o espacio también abren la ficha
+        tarjeta.addEventListener("keydown", e => {
+          if (e.target !== tarjeta) return;
+          if (e.key === "Enter" || e.key === " ") { e.preventDefault(); abrirFicha(dato); }
+        });
+
+        // Mejora: barra roja con lo que lleva visto
+        if (dato.progreso > 0) {
+          const barra = instancia.querySelector(".barra-progreso");
+          barra.hidden = false;
+          barra.firstElementChild.style.width = dato.progreso + "%";
+        }
+
+        // El corazón de favoritos
+        const corazon = instancia.querySelector(".favorito");
+        pintarCorazon(corazon, dato.favorito);
+        corazon.addEventListener("click", function(e) {
+          e.stopPropagation();    // para que no se abra el vídeo al pulsar el corazón
+          cambiarFavorito(dato, corazon);
+        });
+
+        // Relleno la tarjeta (textContent para que no se pueda meter HTML)
+        instancia.querySelector("h3").textContent = dato.titulo;
+        instancia.querySelector("p").textContent = dato.genero + " · " + dato.anio;
+        instancia.querySelector("img").src = "repositorio/" + dato.imagen + versionImagenes;
+        instancia.querySelector("img").alt = dato.titulo;
+        instancia.querySelector("img").loading = "lazy";   // la imagen no se descarga hasta que está cerca de verse
+        return tarjeta;
+      }
+
+      // =====================================================================
+      //  MEJORA VISUAL: VISTA DE INICIO TIPO NETFLIX
+      // =====================================================================
+
+      // Orden de las filas de la portada. "carrusel" son las que pasan solas.
+      const secciones = [
+        { tipo: "fila",     genero: "Acción" },
+        { tipo: "carrusel", genero: "Animación" },
+        { tipo: "fila",     genero: "Terror" },
+        { tipo: "fila",     genero: "Ciencia ficción" },
+        { tipo: "fila",     genero: "Drama" },
+        { tipo: "carrusel", genero: "Aventura" },
+        { tipo: "fila",     genero: "Fantasía" },
+        { tipo: "fila",     genero: "Misterio" },
+        { tipo: "fila",     genero: "Romance" },
+        { tipo: "fila",     genero: "Suspense" }
+      ];
+      let siguienteSeccion = 0;      // qué sección toca cargar
+      let inicioListo = false;       // no cargo filas hasta tener la destacada y el top 10 (para que salgan en orden)
+      const filas = document.querySelector("#filas");
+
+      // ---------- La destacada de la semana y el top 10 ----------
+      async function cargarInicio() {
+        // Pido al servidor la destacada, el top 10 y "Seguir viendo" (todo en una petición)
+        const respuesta = await fetch("servidor.php?accion=inicio");
+        const datos = await respuesta.json();
+        const peli = datos.destacada;
+
+        // Relleno la película destacada (siempre con textContent para que no se pueda meter HTML)
+        document.querySelector("#destacadaTitulo").textContent = peli.titulo;
+        document.querySelector("#destacadaMeta").textContent = peli.genero + " · " + peli.anio;
+        document.querySelector("#destacadaDescripcion").textContent = peli.descripcion;
+        document.querySelector("#destacadaPoster").src = "repositorio/" + peli.imagen + versionImagenes;
+        document.querySelector("#destacadaPoster").alt = peli.titulo;
+        // De fondo pongo la misma carátula, desenfocada con CSS
+        document.querySelector("#destacadaFondo").style.backgroundImage = "url('repositorio/" + peli.imagen + versionImagenes + "')";
+        document.querySelector("#destacadaReproducir").onclick = function() { abrirVideo(peli); };
+        document.querySelector("#destacadaPoster").onclick = function() { abrirFicha(peli); };   // Mejora: la carátula abre la ficha
+
+        const botonLista = document.querySelector("#destacadaLista");
+        pintarCorazon(botonLista, peli.favorito);
+        botonLista.onclick = function() { cambiarFavorito(peli, botonLista); };
+
+        // Mejora: "Seguir viendo" justo debajo de la destacada
+        if (datos.seguirViendo.length > 0) {
+          const fila = crearFila("Seguir viendo", false);
+          fila.classList.add("seccion-seguir");
+          datos.seguirViendo.forEach(function(dato) {
+            fila.querySelector(".fila").appendChild(crearTarjeta(dato));
+          });
+          filas.appendChild(fila);
+        }
+
+        // El top 10 va después
+        // Top 10: una fila con cada tarjeta y su número grande (1, 2, 3...) delante
+        if (datos.top10.length > 0) {
+          const fila = crearFila(datos.tituloTop, true);
+          datos.top10.forEach(function(dato, posicion) {
+            const tarjeta = crearTarjeta(dato);
+            tarjeta.classList.add("top");
+            // Número grande del puesto (1, 2, 3...) al lado de la carátula
+            const numero = document.createElement("span");
+            numero.className = "puesto";
+            numero.textContent = posicion + 1;
+            tarjeta.prepend(numero);
+            fila.querySelector(".fila").appendChild(tarjeta);
+          });
+          filas.appendChild(fila);
+        }
+        inicioListo = true;
+        cargarMas();   // empiezo a cargar las filas de categorías
+      }
+
+      // ---------- Crea una sección con título y una fila horizontal con flechas ----------
+      function crearFila(titulo, esTop) {
+        // Creo con JavaScript la estructura de una fila:
+        // <section> con el título <h2> y una zona con la flecha ‹, la fila de tarjetas y la flecha ›
+        const seccion = document.createElement("section");
+        seccion.className = "seccion";
+        if (esTop) seccion.classList.add("seccion-top");
+
+        const h2 = document.createElement("h2");
+        h2.textContent = titulo;
+
+        const zona = document.createElement("div");
+        zona.className = "fila-zona";
+
+        const fila = document.createElement("div");
+        fila.className = "fila";
+
+        // Flechas: mueven la fila casi un ancho de pantalla con scrollBy
+        const izquierda = document.createElement("button");
+        izquierda.className = "flecha flecha-izq";
+        izquierda.textContent = "‹";
+        // Cada flecha desplaza la fila un 80 % de su ancho (negativo = hacia la izquierda), con animación suave
+        izquierda.onclick = function() { fila.scrollBy({ left: -fila.clientWidth * 0.8, behavior: "smooth" }); };
+
+        const derecha = document.createElement("button");
+        derecha.className = "flecha flecha-der";
+        derecha.textContent = "›";
+        derecha.onclick = function() { fila.scrollBy({ left: fila.clientWidth * 0.8, behavior: "smooth" }); };
+
+        zona.appendChild(izquierda);
+        zona.appendChild(fila);
+        zona.appendChild(derecha);
+        seccion.appendChild(h2);
+        seccion.appendChild(zona);
+        return seccion;
+      }
+
+      // ---------- Crea un carrusel que pasa las películas solo ----------
+      function crearCarrusel(titulo, peliculas) {
+        // Carrusel: una "pista" con todas las diapositivas en fila; solo se ve una a la vez
+        const seccion = document.createElement("section");
+        seccion.className = "seccion";
+        const h2 = document.createElement("h2");
+        h2.textContent = titulo;
+        seccion.appendChild(h2);
+
+        const carrusel = document.createElement("div");
+        carrusel.className = "carrusel";
+        const pista = document.createElement("div");      // la "tira" con todas las diapositivas en fila
+        pista.className = "pista";
+        const puntos = document.createElement("div");     // los puntitos de abajo
+        puntos.className = "puntos";
+
+        peliculas.forEach(function(dato, numero) {
+          // Cada diapositiva: fondo desenfocado, carátula, título, datos y botón
+          const diapositiva = document.createElement("div");
+          diapositiva.className = "diapositiva";
+          diapositiva.innerHTML =
+            '<div class="diapositiva-fondo"></div>' +
+            '<img class="diapositiva-poster" alt="">' +
+            '<div class="diapositiva-texto"><h3></h3><p class="meta"></p><p class="descripcion"></p>' +
+            '<button type="button" class="boton-reproducir">▶ Reproducir</button></div>';
+          // Los datos los pongo con textContent, no dentro del innerHTML (así no se puede meter HTML)
+          diapositiva.querySelector(".diapositiva-fondo").style.backgroundImage = "url('repositorio/" + dato.imagen + versionImagenes + "')";
+          diapositiva.querySelector("img").src = "repositorio/" + dato.imagen + versionImagenes;
+          diapositiva.querySelector("h3").textContent = dato.titulo;
+          diapositiva.querySelector(".meta").textContent = dato.genero + " · " + dato.anio;
+          diapositiva.querySelector(".descripcion").textContent = dato.descripcion;
+          diapositiva.querySelector("button").onclick = function() { abrirVideo(dato); };
+          diapositiva.querySelector("img").onclick = function() { abrirFicha(dato); };   // Mejora: la carátula abre la ficha
+          pista.appendChild(diapositiva);
+
+          // Un puntito por diapositiva; al pulsarlo voy a esa diapositiva
+          const punto = document.createElement("button");
+          punto.className = "punto";
+          punto.onclick = function() { irA(numero); };
+          puntos.appendChild(punto);
+        });
+
+        let actual = 0;
+        // Muevo la pista hacia la izquierda: diapositiva 2 -> -200%
+        function irA(numero) {
+          actual = numero;
+          if (actual >= peliculas.length) actual = 0;               // al pasar la última vuelvo a la primera
+          if (actual < 0) actual = peliculas.length - 1;
+          pista.style.transform = "translateX(-" + (actual * 100) + "%)";
+          // Marco como activo el puntito de la diapositiva actual
+          puntos.querySelectorAll(".punto").forEach(function(p, i) {
+            if (i == actual) p.classList.add("activo"); else p.classList.remove("activo");
+          });
+        }
+
+        // Flechas para ir a la anterior o a la siguiente
+        const anterior = document.createElement("button");
+        anterior.className = "flecha flecha-izq";
+        anterior.textContent = "‹";
+        anterior.onclick = function() { irA(actual - 1); };
+        const siguiente = document.createElement("button");
+        siguiente.className = "flecha flecha-der";
+        siguiente.textContent = "›";
+        siguiente.onclick = function() { irA(actual + 1); };
+
+        carrusel.appendChild(pista);
+        carrusel.appendChild(anterior);
+        carrusel.appendChild(siguiente);
+        carrusel.appendChild(puntos);
+        seccion.appendChild(carrusel);
+
+        // Pasa sola cada 4 segundos, pero se para mientras tengo el ratón encima
+        // Pasa solo cada 4 segundos (setInterval). Se para si el ratón está encima o si hay un vídeo abierto
+        let pausado = false;
+        carrusel.onmouseenter = function() { pausado = true; };
+        carrusel.onmouseleave = function() { pausado = false; };
+        setInterval(function() {
+          if (!pausado && modal.hidden) irA(actual + 1);
+        }, 4000);
+
+        irA(0);
+        return seccion;
+      }
+
+      // ---------- Carga la siguiente sección de la portada ----------
+      async function cargarSiguienteSeccion() {
+        // No cargo otra sección si la portada no está lista, si ya estoy cargando o si no quedan secciones
+        if (!inicioListo || cargando || siguienteSeccion >= secciones.length) return;
+        cargando = true;
+        const seccion = secciones[siguienteSeccion];
+        siguienteSeccion++;
+        try {
+          // Uso el mismo listado del servidor, filtrando por género (las 10 primeras)
+          // Pido las 10 primeras de ese género (encodeURIComponent prepara el texto para la URL: "Ciencia ficción").
+          // Según el tipo, la pinto como carrusel o como fila de tarjetas
+          const respuesta = await fetch("servidor.php?multiplicador=0&genero=" + encodeURIComponent(seccion.genero));
+          const datos = await respuesta.json();
+          if (seccion.tipo == "carrusel") {
+            filas.appendChild(crearCarrusel("Lo mejor de " + seccion.genero, datos.peliculas));
+          } else {
+            const fila = crearFila(seccion.genero, false);
+            datos.peliculas.forEach(function(dato) {
+              fila.querySelector(".fila").appendChild(crearTarjeta(dato));
+            });
+            filas.appendChild(fila);
+          }
+        } catch (error) {
+          console.error("No se pudo cargar la sección:", error);
+        // finally se ejecuta siempre, haya ido bien o mal
+        } finally {
+          cargando = false;
+          // Si todavía se ve el final de la página, cargo otra sección
+          if (modo == "inicio" && siguienteSeccion < secciones.length &&
+              sentinela.getBoundingClientRect().top < window.innerHeight + 300) {
+            setTimeout(cargarMas, 100);
+          }
+        }
+      }
+
+      // =====================================================================
+      //  VISTA DE RESULTADOS (la rejilla con scroll infinito de antes)
+      // =====================================================================
+
+      // Los filtros que se envían al servidor
+      function filtrosActuales() {
+        let filtros = "&buscar=" + encodeURIComponent(entradaBuscar.value.trim())
+                    + "&genero=" + encodeURIComponent(selectorGenero.value);
+        if (soloFavoritos) {
+          filtros += "&solo=favoritos";
+        }
+        return filtros;
+      }
+
+      // Pide el siguiente trozo de 10 películas para la rejilla
+      async function cargarPeliculas() {
+        if (cargando || terminado) return;       // si ya estoy cargando o no hay más, no hago nada
+        cargando = true;
+        const filtros = filtrosActuales();
+        estado.textContent = "Cargando...";
+        try {
+          const respuesta = await fetch("servidor.php?multiplicador=" + multiplicador + filtros);
+          if (!respuesta.ok) throw new Error("Error HTTP " + respuesta.status);   // si falla, salto al catch
+          const datos = await respuesta.json();  // {total, hayMas, peliculas}
+
+          // Si mientras esperaba han cambiado los filtros, no pinto estas películas
+          if (filtros !== filtrosActuales()) return;
+
+          datos.peliculas.forEach(function(dato) {
+            contenedor.appendChild(crearTarjeta(dato));   // una tarjeta por película
+          });
+
+          document.querySelector("#tituloResultados").textContent = tituloResultados(datos.total);
+
+          // El servidor me dice si quedan más películas
+          if (!datos.hayMas) {
+            terminado = true;
+            if (datos.total == 0) {
+              estado.textContent = "No hay películas que coincidan con la búsqueda.";
+            } else {
+              estado.textContent = "Has llegado al final.";
+            }
+          } else {
+            multiplicador++;                     // la próxima vez pido el siguiente trozo
+            estado.textContent = "";
+          }
+        } catch (error) {
+          console.error("No se pudieron cargar las películas:", error);
+          estado.textContent = "No se ha podido cargar el catálogo.";
+        } finally {
+          cargando = false;
+          // Si aún no hay suficiente contenido para llenar la pantalla, continúa.
+          if (modo == "resultados" && !terminado && sentinela.getBoundingClientRect().top < window.innerHeight + 300) {
+            setTimeout(cargarPeliculas, 100);
+          }
+        }
+      }
+
+      // Texto encima de la rejilla: "Mis favoritos · 3 títulos", "Terror · 50 títulos"...
+      // Texto encima de la rejilla según lo que se está viendo: "Mis favoritos · 3 títulos", etc.
+      function tituloResultados(total) {
+        let texto = "Todas las películas";
+        if (soloFavoritos) texto = "Mis favoritos";
+        else if (entradaBuscar.value.trim() != "") texto = "Resultados de «" + entradaBuscar.value.trim() + "»";
+        else if (selectorGenero.value != "") texto = selectorGenero.value;
+        return texto + " · " + total + " títulos";
+      }
+
+      // Paso a la vista de resultados y empiezo desde la primera página
+      // Cambia a la rejilla: escondo la portada, vacío la rejilla, vuelvo arriba y pido las 10 primeras
+      function mostrarResultados() {
+        modo = "resultados";
+        document.querySelector("#portada").hidden = true;
+        document.querySelector("#resultados").hidden = false;
+        multiplicador = 0;
+        terminado = false;
+        cargando = false;
+        contenedor.innerHTML = "";
+        window.scrollTo(0, 0);
+        cargarPeliculas();
+      }
+
+      // Vuelvo a la portada y quito los filtros
+      // Vuelve a la portada: quito los filtros y escondo la rejilla
+      function mostrarInicio() {
+        modo = "inicio";
+        soloFavoritos = false;
+        botonFavoritos.textContent = "♡ Mis favoritos";
+        botonFavoritos.classList.remove("activo");
+        entradaBuscar.value = "";
+        selectorGenero.value = "";
+        estado.textContent = "";
+        document.querySelector("#resultados").hidden = true;
+        document.querySelector("#portada").hidden = false;
+        window.scrollTo(0, 0);
+      }
+
+      // Buscar al pulsar Enter en el buscador
+      document.querySelector("#filtros").addEventListener("submit", function(e) {
+        e.preventDefault();   // que no se recargue la página
+        if (entradaBuscar.value.trim() == "" && selectorGenero.value == "" && !soloFavoritos) {
+          mostrarInicio();
+        } else {
+          mostrarResultados();
+        }
+      });
+      // Al cambiar de género pasa lo mismo: sin ningún filtro vuelvo a la portada; con filtro, a la rejilla
+      selectorGenero.addEventListener("change", function() {
+        if (selectorGenero.value == "" && entradaBuscar.value.trim() == "" && !soloFavoritos) {
+          mostrarInicio();
+        } else {
+          mostrarResultados();
+        }
+      });
+      // "Mis favoritos" funciona como un interruptor: la primera vez enseña solo favoritos, la segunda vuelve al inicio
+      botonFavoritos.addEventListener("click", function() {
+        soloFavoritos = !soloFavoritos;    // cambio de true a false o al revés
+        if (soloFavoritos) {
+          this.textContent = "♥ Mis favoritos";
+          this.classList.add("activo");
+          mostrarResultados();
+        } else {
+          mostrarInicio();
+        }
+      });
+      document.querySelector("#botonInicio").onclick = mostrarInicio;
+      document.querySelector("#logo").onclick = function(e) { e.preventDefault(); mostrarInicio(); };
+
+      // Mejora visual: la cabecera se oscurece cuando bajo un poco
+      // Cabecera: al bajar más de 50 px se le pone la clase "oscura" (fondo negro)
+      window.addEventListener("scroll", function() {
+        if (window.scrollY > 50) {
+          document.querySelector("#cabecera").classList.add("oscura");
+        } else {
+          document.querySelector("#cabecera").classList.remove("oscura");
+        }
+      });
+
+      // Relleno el desplegable con los géneros que me da el servidor
+      // Pide la lista de géneros y añade una <option> al desplegable por cada uno
+      async function cargarGeneros() {
+        const respuesta = await fetch("servidor.php?accion=generos");
+        const generos = await respuesta.json();
+        generos.forEach(function(genero) {
+          const opcion = document.createElement("option");
+          opcion.value = genero;
+          opcion.textContent = genero;
+          selectorGenero.appendChild(opcion);
+        });
+      }
+
+      // =====================================================================
+      //  MEJORA: FICHA DE LA PELÍCULA
+      // =====================================================================
+      const modalFicha = document.querySelector("#modal-ficha");
+
+      // Pido al servidor la ficha (con su progreso y si es favorita) y otras del mismo género
+      async function abrirFicha(dato) {
+        const respuesta = await fetch("servidor.php?accion=detalle&id=" + dato.id);
+        if (!respuesta.ok) return;
+        const datos = await respuesta.json();     // {pelicula, relacionadas}
+        const peli = datos.pelicula;
+
+        // Relleno la ficha con los datos de la película
+        document.querySelector("#fichaTitulo").textContent = peli.titulo;
+        document.querySelector("#fichaMeta").textContent = peli.genero + " · " + peli.anio;
+        document.querySelector("#fichaDescripcion").textContent = peli.descripcion;
+        document.querySelector("#fichaPoster").src = "repositorio/" + peli.imagen + versionImagenes;
+        document.querySelector("#fichaPoster").alt = peli.titulo;
+        document.querySelector("#fichaFondo").style.backgroundImage = "url('repositorio/" + peli.imagen + versionImagenes + "')";
+
+        // Si ya la había empezado, el botón dice "Continuar" y enseño el % visto
+        // Si ya la ha empezado, enseño el % visto y el botón dice "Continuar"
+        const textoProgreso = document.querySelector("#fichaProgreso");
+        const botonVer = document.querySelector("#fichaReproducir");
+        if (peli.progreso > 0) {
+          textoProgreso.hidden = false;
+          textoProgreso.textContent = "Llevas el " + peli.progreso + " % visto";
+          botonVer.textContent = "▶ Continuar";
+        } else {
+          textoProgreso.hidden = true;
+          botonVer.textContent = "▶ Reproducir";
+        }
+        botonVer.onclick = function() { abrirVideo(peli); };
+
+        const botonLista = document.querySelector("#fichaLista");
+        pintarCorazon(botonLista, peli.favorito);
+        botonLista.onclick = function() { cambiarFavorito(peli, botonLista); };
+
+        // "Más títulos de Terror": tarjetas normales (al pulsarlas se abre su ficha)
+        // Otras películas del mismo género (son tarjetas normales: al pulsarlas abren su ficha)
+        document.querySelector("#fichaRelacionadasTitulo").textContent = "Más títulos de " + peli.genero;
+        const zona = document.querySelector("#fichaRelacionadas");
+        zona.innerHTML = "";
+        datos.relacionadas.forEach(function(otra) {
+          zona.appendChild(crearTarjeta(otra));
+        });
+
+        // Abro la ventana, vuelvo arriba del todo, bloqueo el scroll de detrás y pongo el foco en el botón ×
+        if (modalFicha.hidden) focoAnterior = document.activeElement;
+        modalFicha.hidden = false;
+        modalFicha.scrollTop = 0;
+        document.body.style.overflow = "hidden";
+        document.querySelector("#cerrar-ficha").focus();
+      }
+
+      // devolverFoco: false cuando la cierro para abrir el vídeo
+      // Cierra la ficha. Si devolverFoco es true, el foco vuelve a donde estaba (para el teclado)
+      function cerrarFicha(devolverFoco) {
+        if (modalFicha.hidden) return;
+        modalFicha.hidden = true;
+        document.body.style.overflow = "";
+        if (devolverFoco && focoAnterior) focoAnterior.focus();
+      }
+      document.querySelector("#cerrar-ficha").onclick = function() { cerrarFicha(true); };
+      modalFicha.addEventListener("click", e => { if (e.target === modalFicha) cerrarFicha(true); });
+
+      // =====================================================================
+      //  MEJORA: CUENTAS DE USUARIO
+      // =====================================================================
+      const modalCuenta = document.querySelector("#modal-cuenta");
+      const formCuenta = document.querySelector("#formCuenta");
+      let modoCuenta = "entrar";     // "entrar" o "registro"
+      let avisoListaVisto = false;
+
+      // Pinta en la cabecera "Entrar" o "Hola, Ana · Salir"
+      function pintarCuenta(usuario) {
+        // Vacío la zona de la cuenta y creo los botones con JavaScript según haya entrado o no
+        const zona = document.querySelector("#cuenta");
+        zona.innerHTML = "";
+        if (usuario) {
+          const saludo = document.createElement("span");
+          saludo.className = "saludo";
+          saludo.textContent = "Hola, " + usuario.nombre;        // textContent: sin HTML
+          const salir = document.createElement("button");
+          salir.type = "button";
+          salir.className = "boton-cuenta";
+          salir.textContent = "Salir";
+          salir.onclick = async function() {
+            await fetch("servidor.php?accion=salir", { method: "POST" });
+            location.reload();                                  // recargo para ver la portada sin su lista
+          };
+          zona.appendChild(saludo);
+          zona.appendChild(salir);
+          avisoListaVisto = true;                               // con cuenta no hace falta el aviso
+        } else {
+          const entrar = document.createElement("button");
+          entrar.type = "button";
+          entrar.className = "boton-cuenta";
+          entrar.id = "botonEntrar";
+          entrar.textContent = "Entrar";
+          entrar.onclick = function() { abrirCuenta("entrar"); };
+          zona.appendChild(entrar);
+        }
+      }
+
+      // Pregunta al servidor si hay alguien dentro y pinta la cabecera
+      async function cargarSesion() {
+        const respuesta = await fetch("servidor.php?accion=sesion");
+        const datos = await respuesta.json();
+        pintarCuenta(datos.usuario);
+      }
+
+      // Abre la ventana en modo "entrar" o "registro" (en registro se pide también el nombre)
+      // Abre la ventana de la cuenta en modo "entrar" o "registro" cambiando los textos y el campo Nombre
+      function abrirCuenta(modoNuevo) {
+        modoCuenta = modoNuevo;
+        const registro = modoCuenta == "registro";
+        document.querySelector("#tituloCuenta").textContent = registro ? "Crear cuenta" : "Entrar";
+        document.querySelector("#botonCuentaEnviar").textContent = registro ? "Crear cuenta" : "Entrar";
+        document.querySelector("#campoNombre").hidden = !registro;
+        formCuenta.nombre.required = registro;
+        formCuenta.contrasena.autocomplete = registro ? "new-password" : "current-password";
+        document.querySelector("#textoCambio").textContent = registro ? "¿Ya tienes cuenta?" : "¿No tienes cuenta?";
+        document.querySelector("#botonCambio").textContent = registro ? "Entrar" : "Crear una";
+        document.querySelector("#errorCuenta").textContent = "";
+        modalCuenta.hidden = false;
+        formCuenta.usuario.focus();
+      }
+      function cerrarCuenta() { modalCuenta.hidden = true; }
+
+      // "¿No tienes cuenta? Crear una" cambia de un modo al otro
+      document.querySelector("#botonCambio").onclick = function() {
+        abrirCuenta(modoCuenta == "entrar" ? "registro" : "entrar");
+      };
+      document.querySelector("#cerrar-cuenta").onclick = cerrarCuenta;
+      modalCuenta.addEventListener("click", e => { if (e.target === modalCuenta) cerrarCuenta(); });
+
+      // Envío el formulario con fetch y FormData (como en el Minichat)
+      // Envía el formulario a servidor.php?accion=entrar o ?accion=registro.
+      // preventDefault evita que el navegador recargue la página al enviar
+      formCuenta.addEventListener("submit", async function(e) {
+        e.preventDefault();
+        const respuesta = await fetch("servidor.php?accion=" + modoCuenta, { method: "POST", body: new FormData(formCuenta) });
+        const datos = await respuesta.json();
+        if (!datos.ok) {
+          document.querySelector("#errorCuenta").textContent = datos.error;   // el servidor me dice qué está mal
+          return;
+        }
+        location.reload();   // recargo: así la portada, "Seguir viendo" y los corazones salen ya con su cuenta
+      });
+
+      // Aviso pequeño abajo que desaparece a los 5 segundos
+      function mostrarAviso(texto) {
+        const aviso = document.querySelector("#aviso");
+        aviso.textContent = texto;
+        aviso.hidden = false;
+        // Si ya había un aviso, cancelo su temporizador para que el nuevo dure sus 5 segundos completos
+        clearTimeout(aviso.temporizador);
+        aviso.temporizador = setTimeout(function() { aviso.hidden = true; }, 5000);
+      }
+
+      // Cuando el final de la página se ve, cargo más: filas en el inicio o películas en la rejilla
+      function cargarMas() {
+        if (modo == "inicio") {
+          cargarSiguienteSeccion();
+        } else {
+          cargarPeliculas();
+        }
+      }
+
+      // IntersectionObserver me avisa cuando el sentinela entra en la pantalla.
+      // rootMargin 300px: me avisa 300px antes, para que cargue con tiempo
+      const observador = new IntersectionObserver(function(entradas) {
+        if (entradas[0].isIntersecting) cargarMas();
+      }, { rootMargin: "300px" });
+      observador.observe(sentinela);           // empiezo a vigilar el sentinela
+      cargarSesion();                          // Mejora: ¿ha entrado? ("Entrar" o su nombre)
+      cargarGeneros();                         // al abrir la página relleno los géneros...
+      cargarInicio();                          // ...y cargo la portada
+    </script>
+  </body>
+</html>

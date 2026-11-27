@@ -1,0 +1,436 @@
+/* ===== Hoja de estilos de ScarletRed =====
+   Primera versión: tema rojo escarlata, login partido y pantalla de Inicio.
+   Segunda versión: menú con iconos y secciones, estados con colores, formularios en dos columnas,
+   gráficas, ficha de pedido, factura imprimible y versión para móvil. */
+
+/* Variables de color: si quiero cambiar un color, solo lo cambio aquí */
+:root {
+  --rojo: #c0262d;
+  --rojo-oscuro: #8f1a20;
+  --rojo-claro: #fdecec;
+  --oscuro: #1c1a21;          /* cabecera */
+  --oscuro-2: #24212b;        /* menú lateral */
+  --fondo: #f4f3f6;
+  --blanco: #ffffff;
+  --borde: #e4e2e9;
+  --texto: #26242b;
+  --gris: #74707e;
+  --verde: #1f8a4c;
+  --sombra: 0 1px 2px #0000000d, 0 4px 14px #0000000a;
+  --radio: 12px;
+}
+
+/* box-sizing: el ancho incluye el padding y el borde (así las medidas son más fáciles de calcular) */
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: "Segoe UI", system-ui, Arial, sans-serif;
+  background: var(--fondo);
+  color: var(--texto);
+  font-size: 14px;
+}
+a { color: var(--rojo); text-decoration: none; }
+a:hover { text-decoration: underline; }
+h1, h2, h3 { margin: 0; }
+
+/* Iconos SVG: heredan el color del texto */
+/* flex-shrink: 0 = el icono no se encoge aunque falte sitio; vertical-align lo alinea con el texto */
+.icono { width: 18px; height: 18px; flex-shrink: 0; vertical-align: -3px; }
+
+.tenue { color: var(--gris); font-weight: normal; }
+.derecha { text-align: right; }
+.centro { text-align: center; }
+
+/* ===== Cabecera ===== */
+.cabecera {
+  height: 60px;
+  background: var(--oscuro);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 22px;
+  position: sticky;            /* se queda arriba al bajar */
+  top: 0;
+  z-index: 20;
+}
+/* Botón de las tres rayas: escondido en el ordenador, se enseña en el móvil (ver al final) */
+.boton-menu { display: none; background: none; border: 0; color: #fff; cursor: pointer; padding: 6px; }
+.boton-menu .icono { width: 24px; height: 24px; }
+.marca { display: flex; align-items: center; gap: 10px; color: #fff; }
+.marca:hover { text-decoration: none; }
+.marca strong { font-size: 18px; }
+.marca-sub { color: #a9a5b3; font-size: 13px; }
+.marca-logo {
+  width: 32px; height: 32px;
+  border-radius: 9px;
+  background: linear-gradient(135deg, var(--rojo), var(--rojo-oscuro));
+  color: #fff;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-weight: 800;
+}
+.usuario { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+.usuario-enlace { display: flex; align-items: center; gap: 10px; color: #fff; padding: 4px 8px; border-radius: 8px; }
+.usuario-enlace:hover { background: #ffffff14; text-decoration: none; }
+/* Círculo con la inicial del usuario */
+.avatar {
+  width: 34px; height: 34px;
+  border-radius: 50%;
+  background: var(--rojo);
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 700;
+}
+.salir { color: #fff; border: 1px solid #ffffff33; border-radius: 8px; padding: 7px 12px; display: flex; gap: 6px; align-items: center; }
+.salir:hover { background: #ffffff1a; text-decoration: none; }
+
+/* ===== Menú lateral y contenido ===== */
+/* Menú a la izquierda y contenido a la derecha. calc: alto de la pantalla menos los 60 px de la cabecera */
+.contenedor { display: flex; min-height: calc(100vh - 60px); }
+.menu {
+  width: 240px;
+  background: var(--oscuro-2);
+  padding: 14px 12px 30px;
+  flex-shrink: 0;
+  position: sticky;
+  top: 60px;
+  height: calc(100vh - 60px);
+  overflow-y: auto;            /* si no cabe, el menú tiene su propio scroll */
+}
+.menu-titulo {
+  color: #8d8998;
+  text-transform: uppercase;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  padding: 14px 12px 5px;
+}
+.menu-enlace {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #dcd9e2;
+  padding: 8px 12px;
+  border-radius: 8px;
+  margin-bottom: 2px;
+}
+.menu-enlace .icono { color: #9c98a7; }
+.menu-enlace:hover { background: #ffffff12; text-decoration: none; color: #fff; }
+/* La pantalla en la que estamos se marca en rojo */
+.menu-enlace.activo { background: var(--rojo); color: #fff; font-weight: 600; }
+.menu-enlace.activo .icono { color: #fff; }
+
+/* flex: 1 = ocupa todo el ancho que deja el menú; min-width: 0 deja que las tablas anchas tengan scroll */
+.contenido { flex: 1; padding: 28px 32px 50px; min-width: 0; }
+
+.titulo-pagina { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 20px; flex-wrap: wrap; }
+.titulo-pagina h1 { font-size: 25px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.titulo-pagina h1 .icono { width: 24px; height: 24px; color: var(--rojo); }
+.titulo-pagina p { margin: 6px 0 0; color: var(--gris); }
+.botones { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* ===== Cajas y botones ===== */
+.caja {
+  background: var(--blanco);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  padding: 20px;
+  box-shadow: var(--sombra);
+  margin-bottom: 18px;
+}
+.caja h2 { font-size: 18px; margin-bottom: 20px; }
+.caja h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--gris); margin-bottom: 12px; display: flex; align-items: center; gap: 6px; }
+.caja-cabecera { display: flex; justify-content: space-between; align-items: center; padding: 16px 18px; border-bottom: 1px solid var(--borde); }
+.caja-cabecera h3 { margin: 0; }
+
+.boton {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 9px 14px;
+  border: 1px solid var(--borde);
+  background: var(--blanco);
+  color: var(--texto);
+  border-radius: 9px;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+}
+.boton:hover { background: #f0eff3; text-decoration: none; }
+.boton-primario { background: var(--rojo); border-color: var(--rojo); color: #fff; }
+.boton-primario:hover { background: var(--rojo-oscuro); }
+.boton-pequeno { padding: 6px 10px; font-size: 13px; }
+
+/* ===== Avisos (desaparecen solos los verdes) ===== */
+.aviso {
+  padding: 12px 16px;
+  border-radius: 10px;
+  margin-bottom: 16px;
+  background: var(--blanco);
+  box-shadow: var(--sombra);
+  border-left: 4px solid;
+  transition: opacity .5s, transform .5s;
+}
+.aviso-ok { border-color: var(--verde); color: var(--verde); }
+.aviso-error { border-color: var(--rojo); color: var(--rojo-oscuro); }
+.aviso-info { border-color: #3b6fd6; color: #2a55aa; }
+/* Clase que pone el JavaScript a los 5 segundos: el aviso se vuelve transparente y sube un poco */
+.aviso.ocultando { opacity: 0; transform: translateY(-6px); }
+
+/* ===== Estados con colores ===== */
+/* Etiqueta redondeada con el estado (Pagada, Pendiente...); el color lo da la clase estado-verde, etc. */
+.estado {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.estado-verde  { background: #e3f4ea; color: #17733e; }
+.estado-ambar  { background: #fdf1d9; color: #9a6205; }
+.estado-azul   { background: #e3ecfb; color: #2a55aa; }
+.estado-morado { background: #efe6fb; color: #6b3fb0; }
+.estado-gris   { background: #ecebef; color: #5d5a66; }
+.estado-rojo   { background: var(--rojo-claro); color: var(--rojo-oscuro); }
+
+/* Etiquetas de la actividad */
+.etiqueta { padding: 3px 9px; border-radius: 20px; font-size: 12px; font-weight: 600; background: #ecebef; color: #444; }
+.etiqueta-insertar { background: #e3f4ea; color: #17733e; }
+.etiqueta-actualizar { background: #e3ecfb; color: #2a55aa; }
+.etiqueta-eliminar { background: var(--rojo-claro); color: var(--rojo-oscuro); }
+.etiqueta-login, .etiqueta-logout { background: #f1eff4; color: #5d5a66; }
+.etiqueta-exportar, .etiqueta-permisos { background: #fdf1d9; color: #9a6205; }
+
+/* ===== Tablas ===== */
+/* overflow: auto = si la tabla no cabe, sale una barra para desplazarse en horizontal */
+.tabla-contenedor { padding: 0; overflow: auto; }
+/* border-collapse: los bordes de las celdas se juntan en una sola línea */
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: 11px 14px; border-bottom: 1px solid #efedf2; white-space: nowrap; }
+th { background: #faf9fb; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--gris); }
+th a { color: var(--gris); }
+th a:hover, th a.ordenada { color: var(--rojo); text-decoration: none; }
+/* La fila se colorea al pasar el ratón */
+tbody tr:hover { background: #fcf6f6; }
+tfoot td { border-bottom: 0; color: var(--gris); }
+.fila-total td { font-size: 16px; font-weight: 700; color: var(--texto); border-top: 2px solid var(--borde); }
+.numero { font-variant-numeric: tabular-nums; }
+.detalle { white-space: normal; min-width: 260px; color: var(--gris); font-size: 13px; }
+.vacio { text-align: center; color: var(--gris); padding: 30px; }
+
+.acciones { white-space: nowrap; }   /* sin display:flex, para no romper las líneas de la tabla */
+.accion {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 5px 9px;
+  border-radius: 7px;
+  font-weight: 600;
+  font-size: 13px;
+  background: none;
+  border: 0;
+  color: var(--rojo);
+  cursor: pointer;
+  font-family: inherit;
+}
+.accion .icono { width: 15px; height: 15px; }
+.accion:hover { background: var(--rojo-claro); text-decoration: none; }
+.accion-peligro { color: #9a1b21; }
+/* El formulario de eliminar va en la misma línea que el botón Editar */
+.form-eliminar { display: inline; margin: 0; }
+
+/* ===== Filtros y paginación ===== */
+/* flex-wrap: si no caben los filtros, pasan a la línea de abajo */
+.filtros { display: flex; gap: 8px; align-items: center; margin-bottom: 14px; flex-wrap: wrap; }
+.filtros input[type=search], .filtros select, .filtros input[type=date] {
+  padding: 9px 12px; border: 1px solid var(--borde); border-radius: 9px; font: inherit; background: var(--blanco);
+}
+.filtros input[type=search] { min-width: 260px; }
+.filtros input:focus, .filtros select:focus { outline: none; border-color: var(--rojo); box-shadow: 0 0 0 3px #c0262d22; }
+.filtro-fecha { display: flex; align-items: center; gap: 6px; color: var(--gris); }
+.filtros .contador { margin-left: auto; color: var(--gris); }
+.quitar { font-weight: 600; }
+.paginacion { display: flex; gap: 6px; margin-top: 4px; flex-wrap: wrap; }
+.paginacion a { padding: 6px 12px; border: 1px solid var(--borde); background: var(--blanco); border-radius: 8px; color: var(--texto); }
+.paginacion a:hover { border-color: var(--rojo); text-decoration: none; }
+.paginacion a.actual { background: var(--rojo); color: #fff; border-color: var(--rojo); }
+
+/* ===== Formularios ===== */
+.formulario-caja { max-width: 860px; }
+.formulario { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 20px; }   /* dos columnas */
+.formulario-una { grid-template-columns: 1fr; max-width: 420px; }
+.campo { margin-bottom: 14px; }
+.campo label { display: block; font-weight: 600; margin-bottom: 6px; }
+.obligatorio { color: var(--rojo); }
+.campo input, .campo select {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #cfccd6;
+  border-radius: 9px;
+  font: inherit;
+  background: var(--blanco);
+}
+.campo input:focus, .campo select:focus { outline: none; border-color: var(--rojo); box-shadow: 0 0 0 3px #c0262d22; }
+/* Campos que no se pueden escribir (los que se calculan solos) en gris */
+.campo input[readonly] { background: #f3f2f5; color: var(--gris); }
+.ayuda { display: block; color: var(--gris); margin-top: 4px; font-size: 12px; }
+/* Campo con error: borde rojo y el mensaje debajo (.error) */
+.con-error input, .con-error select { border-color: var(--rojo); background: #fffafa; }
+.error { display: block; color: var(--rojo-oscuro); margin-top: 5px; font-size: 12px; font-weight: 600; }
+.formulario-botones { grid-column: 1 / -1; display: flex; gap: 10px; align-items: center; margin-top: 8px; }
+
+/* ===== Login ===== */
+/* Login partido en dos: la marca a la izquierda y el formulario a la derecha */
+.login-pantalla { min-height: 100vh; display: flex; }
+.login-marca {
+  flex: 1;
+  background: radial-gradient(circle at 20% 20%, #d8343b, var(--rojo-oscuro) 70%);
+  color: #fff;
+  padding: 60px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.login-marca h1 { font-size: 46px; margin: 20px 0 10px; }
+.login-marca p { font-size: 18px; max-width: 440px; line-height: 1.5; color: #f5d6d8; margin: 0; }
+.login-logo {
+  width: 64px; height: 64px;
+  border-radius: 16px;
+  background: #ffffff22;
+  border: 1px solid #ffffff55;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 32px; font-weight: 800;
+}
+.login-puntos { margin: 28px 0 0; padding: 0; list-style: none; color: #fbe3e4; }
+.login-puntos li { margin-bottom: 10px; }
+/* ::before añade un ✓ delante de cada punto de la lista sin escribirlo en el HTML */
+.login-puntos li::before { content: "✓"; margin-right: 10px; font-weight: 700; }
+.login-caja { width: 460px; padding: 60px 50px; display: flex; flex-direction: column; justify-content: center; background: var(--blanco); }
+.login-caja h2 { font-size: 26px; margin-bottom: 6px; }
+.login-sub { color: var(--gris); margin: 0 0 24px; }
+.login-caja label { display: block; margin: 0 0 6px; font-weight: 600; }
+.login-caja input[type=text], .login-caja input[type=password] {
+  width: 100%; padding: 12px 14px; border: 1px solid #cfccd6; border-radius: 9px; font: inherit; margin-bottom: 18px;
+}
+.login-caja input:focus { outline: none; border-color: var(--rojo); box-shadow: 0 0 0 3px #c0262d22; }
+.boton-login { width: 100%; justify-content: center; padding: 12px; font-size: 15px; }
+
+/* ===== Inicio ===== */
+.bienvenida h1 { font-size: 28px; }
+.bienvenida p { color: var(--gris); margin: 6px 0 22px; }
+
+/* Rejilla: caben tantas columnas como se pueda de mínimo 190 px (en el móvil, una debajo de otra) */
+.cifras { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin-bottom: 18px; }
+.cifra {
+  background: var(--blanco); border: 1px solid var(--borde); border-radius: var(--radio);
+  padding: 18px 20px; box-shadow: var(--sombra); color: var(--texto);
+  display: flex; flex-direction: column; gap: 4px;
+}
+a.cifra:hover { border-color: var(--rojo); text-decoration: none; }
+.cifra span { color: var(--gris); font-size: 13px; }
+.cifra strong { font-size: 26px; }
+.cifra small { color: var(--gris); }
+.cifra-alerta strong { color: var(--rojo); }
+
+/* Dos columnas: la izquierda el doble de ancha que la derecha (2fr y 1fr) */
+.inicio-rejilla { display: grid; grid-template-columns: 2fr 1fr; gap: 0 18px; }
+.inicio-rejilla .caja-ancha { grid-row: span 1; }
+
+/* Gráfica SVG */
+.grafica { width: 100%; height: auto; }
+/* En SVG el color de relleno se pone con fill */
+.grafica .barra { fill: var(--rojo); opacity: .85; }
+.grafica .barra:hover { opacity: 1; fill: var(--rojo-oscuro); }
+.grafica .guia { stroke: #ecebef; }
+.grafica .eje { font-size: 11px; fill: var(--gris); }
+
+/* Barras horizontales (más vendidos) */
+.barra-h { margin-bottom: 12px; }
+.barra-h-texto { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 4px; }
+.barra-h-texto span:last-child { color: var(--gris); }
+/* Barra horizontal: un fondo gris y dentro un relleno rojo cuyo ancho (%) pone el PHP */
+.barra-h-fondo { height: 8px; background: #f1eff4; border-radius: 10px; overflow: hidden; }
+.barra-h-relleno { height: 100%; background: linear-gradient(90deg, var(--rojo-oscuro), var(--rojo)); border-radius: 10px; }
+
+.lista { list-style: none; padding: 0; margin: 0 0 10px; }
+.lista li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid #f1eff4; }
+.lista li:last-child { border-bottom: 0; }
+
+.subtitulo { font-size: 18px; margin: 14px 0 12px; }
+.tarjetas { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
+.tarjeta {
+  background: var(--blanco); border: 1px solid var(--borde); border-radius: var(--radio);
+  padding: 16px; display: flex; flex-direction: column; gap: 4px;
+  color: var(--texto); box-shadow: var(--sombra); transition: transform .2s, border-color .2s;
+}
+.tarjeta .icono { color: var(--rojo); width: 22px; height: 22px; }
+.tarjeta:hover { transform: translateY(-3px); border-color: var(--rojo); text-decoration: none; }
+.tarjeta-numero { font-size: 26px; font-weight: 800; }
+.tarjeta-nombre { color: var(--gris); font-weight: 600; }
+
+/* ===== Ficha de pedido ===== */
+.ficha-datos { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 0 18px; }
+.ficha-grande { font-size: 20px; font-weight: 700; margin: 0 0 6px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.ficha-datos p { margin: 0 0 4px; }
+
+/* ===== Permisos ===== */
+.tabla-permisos td:first-child .icono { margin-right: 6px; color: var(--gris); }
+.tabla-permisos input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--rojo); }
+.rol-nuevo { width: 64px; padding: 4px; border: 1px solid var(--borde); border-radius: 6px; margin-top: 4px; }
+.tabla-permisos + input + .formulario-botones, form.caja .formulario-botones { padding: 16px 18px; }
+
+/* ===== Factura imprimible ===== */
+/* La factura imita una hoja de papel blanca sobre un fondo gris */
+.factura { background: #e9e7ee; min-height: 100vh; padding: 30px 16px; }
+.factura-botones { max-width: 800px; margin: 0 auto 16px; display: flex; gap: 10px; }
+.factura-hoja { max-width: 800px; margin: 0 auto; background: #fff; padding: 50px 56px; border-radius: 6px; box-shadow: 0 10px 40px #0000001a; }
+.factura-cabecera { display: flex; justify-content: space-between; gap: 20px; border-bottom: 3px solid var(--rojo); padding-bottom: 24px; }
+.factura-logo { display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 800; }
+.factura-cabecera p { color: var(--gris); line-height: 1.6; }
+.factura-titulo { text-align: right; }
+.factura-titulo h1 { color: var(--rojo); font-size: 30px; letter-spacing: .1em; }
+.factura-cliente { margin: 26px 0; }
+.factura-cliente h3 { font-size: 12px; text-transform: uppercase; color: var(--gris); letter-spacing: .06em; }
+.factura-cliente p { line-height: 1.6; }
+.factura-tabla th { background: #f6f5f8; }
+.factura-totales { margin: 20px 0 0 auto; width: 300px; }
+.factura-totales div { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid #efedf2; }
+.factura-total { font-size: 18px; font-weight: 800; border-bottom: 0 !important; color: var(--rojo); }
+.factura-estado { margin-top: 20px; }
+.factura-pie { margin-top: 40px; color: var(--gris); font-size: 12px; text-align: center; }
+
+/* Al imprimir: sin botones, sin fondo gris y sin sombras */
+/* @media print: estas reglas solo se aplican al imprimir (o guardar como PDF) */
+@media print {
+  .no-imprimir { display: none !important; }
+  .factura { background: #fff; padding: 0; }
+  .factura-hoja { box-shadow: none; padding: 0; max-width: none; }
+  .estado { border: 1px solid #ccc; }
+}
+
+/* ===== Móvil y tablet ===== */
+/* @media (max-width): estas reglas solo se aplican si la pantalla es más estrecha */
+@media (max-width: 1000px) {
+  .inicio-rejilla { grid-template-columns: 1fr; }
+}
+@media (max-width: 860px) {
+  .boton-menu { display: block; }
+  .marca-sub, .usuario-nombre, .salir span { display: none; }
+  /* El menú se esconde a la izquierda y aparece al pulsar el botón */
+  .menu {
+    position: fixed;
+    left: 0;
+    top: 60px;
+    z-index: 15;
+    transform: translateX(-100%);
+    transition: transform .25s;
+    box-shadow: 4px 0 20px #0000002e;
+  }
+  /* Cuando el JavaScript pone la clase menu-abierto en el body, el menú entra desde la izquierda */
+  .menu-abierto .menu { transform: translateX(0); }
+  .contenido { padding: 20px 16px 40px; }
+  .formulario { grid-template-columns: 1fr; }
+  .login-pantalla { flex-direction: column; }
+  .login-marca { padding: 36px 28px; }
+  .login-marca h1 { font-size: 34px; }
+  .login-puntos { display: none; }
+  .login-caja { width: 100%; padding: 32px 24px; }
+  .filtros input[type=search] { min-width: 0; flex: 1; }
+  .factura-hoja { padding: 26px 20px; }
+}

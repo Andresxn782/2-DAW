@@ -1,0 +1,419 @@
+/* ===== Hoja de estilos del catálogo de Streaming ===== */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+/* Colores que uso en toda la página */
+:root {
+  color-scheme: dark;
+  --fondo: #101114;
+  --superficie: #1b1d21;
+  --texto: #f5f5f5;
+  --secundario: #a5a7ae;
+  --acento: #e5a00d;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--fondo);
+  color: var(--texto);
+  font-family: 'Inter', Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ===== Mejora visual: cabecera fija ===== */
+.cabecera {
+  position: fixed;              /* se queda arriba aunque baje la página */
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 50;                  /* por encima de las películas */
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  padding: 16px 4%;
+  /* degradado de negro a transparente para que se vea la destacada por detrás */
+  background: linear-gradient(#000c, transparent);
+  transition: background .3s;
+}
+/* Al bajar, el JavaScript le pone la clase "oscura" y se vuelve negra */
+.cabecera.oscura { background: #0b0c0eee; box-shadow: 0 2px 12px #0008; }
+.logo {
+  color: var(--acento);
+  font-weight: 800;
+  font-size: 24px;
+  letter-spacing: .08em;
+  text-decoration: none;
+}
+.enlace {
+  background: none;
+  border: 0;
+  color: #ddd;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.enlace:hover { color: #fff; }
+.enlace.activo { color: var(--acento); font-weight: 700; }
+.filtros { margin-left: auto; display: flex; gap: 10px; }   /* margin-left:auto lo empuja a la derecha */
+.filtros input, .filtros select {
+  background: #000a;
+  color: var(--texto);
+  border: 1px solid #ffffff44;
+  border-radius: 6px;
+  padding: 8px 12px;
+  font: inherit;
+  font-size: 13px;
+}
+.filtros input { width: 210px; }
+.filtros input:focus, .filtros select:focus { outline: 2px solid var(--acento); }
+
+/* ===== Mejora visual: película destacada de la semana ===== */
+.destacada {
+  position: relative;
+  min-height: 78vh;             /* casi toda la pantalla */
+  display: flex;
+  align-items: center;
+  gap: 50px;
+  padding: 110px 4% 60px;
+  overflow: hidden;             /* que el fondo desenfocado no se salga */
+}
+/* Fondo: la carátula ampliada y desenfocada */
+.destacada-fondo {
+  position: absolute;
+  inset: -40px;                 /* un poco más grande para que el desenfoque no deje bordes */
+  background-size: cover;
+  background-position: center;
+  filter: blur(28px) brightness(.45);
+  transform: scale(1.1);
+}
+/* Degradado encima del fondo para que el texto se lea y se funda con la página */
+.destacada::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #101114 0%, #101114aa 45%, transparent 75%),
+              linear-gradient(0deg, #101114 0%, transparent 35%);
+}
+/* El texto y el póster van por encima del fondo (z-index) */
+.destacada-contenido { position: relative; z-index: 1; max-width: 560px; }
+.destacada-poster {
+  position: relative;
+  z-index: 1;
+  width: 260px;
+  border-radius: 10px;
+  box-shadow: 0 25px 60px #000c;
+  margin-left: auto;
+  margin-right: 6%;
+}
+.etiqueta {
+  display: inline-block;
+  background: var(--acento);
+  color: #101114;
+  font-weight: 800;
+  font-size: 12px;
+  padding: 5px 10px;
+  border-radius: 4px;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.destacada h1 { font-size: clamp(34px, 5vw, 60px); margin: 14px 0 6px; line-height: 1.05; letter-spacing: -.03em; }
+.meta { color: var(--secundario); margin: 0 0 12px; font-weight: 600; }
+.destacada .descripcion { font-size: 17px; line-height: 1.5; color: #e2e2e2; margin: 0 0 24px; }
+.botones { display: flex; gap: 12px; }
+/* Botón blanco de reproducir y botón gris de mi lista */
+.boton-reproducir, .boton-lista {
+  border: 0;
+  border-radius: 6px;
+  padding: 12px 24px;
+  font: inherit;
+  font-weight: 700;
+  font-size: 16px;
+  cursor: pointer;
+  transition: transform .15s, background .15s;
+}
+.boton-reproducir { background: #fff; color: #101114; }
+.boton-reproducir:hover { background: #ddd; transform: scale(1.04); }
+.boton-lista { background: #ffffff33; color: #fff; }
+.boton-lista:hover { background: #ffffff55; }
+.boton-lista.activo { color: #ff4d6d; }
+
+/* ===== Mejora visual: filas horizontales por categoría ===== */
+#filas { padding-bottom: 40px; }
+.seccion { padding: 0 4%; margin: 30px 0; }
+.seccion h2 { font-size: 21px; margin: 0 0 12px; }
+.fila-zona { position: relative; }      /* para poner las flechas encima de la fila */
+.fila {
+  display: flex;                         /* las tarjetas en línea... */
+  gap: 14px;
+  overflow-x: auto;                      /* ...y si no caben, scroll horizontal */
+  scroll-snap-type: x mandatory;         /* al soltar, se encaja en una tarjeta */
+  padding: 8px 2px 14px;
+  scrollbar-width: none;                 /* oculto la barra de scroll (Firefox) */
+}
+.fila::-webkit-scrollbar { display: none; }   /* oculto la barra de scroll (Chrome) */
+.fila article { flex: 0 0 170px; scroll-snap-align: start; }   /* cada tarjeta mide 170px y no encoge */
+
+/* Flechas a los lados (solo se ven al pasar el ratón por la fila) */
+.flecha {
+  position: absolute;
+  top: 0;
+  bottom: 50px;
+  z-index: 5;
+  width: 44px;
+  border: 0;
+  background: #000a;
+  color: #fff;
+  font-size: 40px;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity .2s;
+}
+.flecha-izq { left: -4px; border-radius: 0 6px 6px 0; }
+.flecha-der { right: -4px; border-radius: 6px 0 0 6px; }
+.fila-zona:hover .flecha, .carrusel:hover .flecha { opacity: 1; }
+.flecha:hover { background: #000d; color: var(--acento); }
+
+/* Top 10: el número grande y hueco al lado de la carátula */
+.fila article.top { flex: 0 0 245px; display: flex; align-items: flex-end; }
+.puesto {
+  font-size: 140px;
+  font-weight: 800;
+  line-height: .8;
+  color: var(--fondo);
+  -webkit-text-stroke: 3px #777;         /* solo el borde del número, como en Netflix */
+  margin-right: -14px;
+  letter-spacing: -.08em;
+}
+.fila article.top img { width: 140px; }
+.fila article.top h3, .fila article.top p { display: none; }   /* en el top solo enseño la carátula */
+.fila article.top .favorito { right: 8px; }
+
+/* ===== Mejora visual: carrusel ===== */
+.carrusel {
+  position: relative;
+  overflow: hidden;                      /* solo se ve una diapositiva */
+  border-radius: 12px;
+  height: 340px;
+}
+.pista {
+  display: flex;                         /* todas las diapositivas en fila... */
+  height: 100%;
+  transition: transform .7s ease;        /* ...y al cambiar el transform se desliza suave */
+}
+.diapositiva {
+  position: relative;
+  flex: 0 0 100%;                        /* cada diapositiva ocupa el 100% del carrusel */
+  display: flex;
+  align-items: center;
+  gap: 36px;
+  padding: 30px 60px;
+  overflow: hidden;
+}
+.diapositiva-fondo {
+  position: absolute;
+  inset: -30px;
+  background-size: cover;
+  background-position: center;
+  filter: blur(22px) brightness(.4);
+}
+.diapositiva-poster { position: relative; height: 270px; border-radius: 8px; box-shadow: 0 15px 40px #000b; }
+.diapositiva-texto { position: relative; max-width: 520px; }
+.diapositiva-texto h3 { font-size: 32px; margin: 0 0 6px; }
+.diapositiva-texto .descripcion { color: #ddd; line-height: 1.5; margin: 0 0 18px; }
+.puntos { position: absolute; bottom: 14px; left: 0; right: 0; display: flex; justify-content: center; gap: 8px; }
+.punto { width: 10px; height: 10px; border-radius: 50%; border: 0; background: #ffffff55; cursor: pointer; padding: 0; }
+.punto.activo { background: var(--acento); width: 26px; border-radius: 5px; }   /* el punto actual se alarga */
+
+/* ===== Tarjetas (rejilla de resultados y filas) ===== */
+.titulo-resultados { padding: 100px 4% 0; margin: 0; font-size: 22px; font-weight: 700; }
+main {
+  padding: 24px 4% 90px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 30px 18px;
+  align-items: start;
+}
+article {
+  min-width: 0;
+  position: relative;
+  border-radius: 9px;
+  cursor: pointer;
+  transition: transform .22s ease;
+}
+article:hover { transform: scale(1.06); z-index: 2; }        /* la tarjeta crece al pasar el ratón */
+article:focus-visible { outline: 3px solid var(--acento); outline-offset: 5px; }
+article img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  background: #2c2d30;
+  border-radius: 8px;
+  box-shadow: 0 8px 25px #0007;
+  transition: box-shadow .22s ease;
+}
+article:hover img { box-shadow: 0 16px 36px #000c, 0 0 0 2px var(--acento); }
+article h3 {
+  margin: 10px 2px 4px;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;                   /* una sola línea... */
+  overflow: hidden;
+  text-overflow: ellipsis;               /* ...y "..." si no cabe */
+}
+article p { margin: 0 2px; color: var(--secundario); font-size: 12px; }
+
+/* Corazón de favoritos encima de la carátula */
+.favorito {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 3;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 0;
+  background: #000a;
+  color: #fff;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0;                            /* Mejora visual: solo aparece al pasar el ratón... */
+  transition: opacity .2s, transform .15s;
+}
+article:hover .favorito, .favorito.activo { opacity: 1; }   /* ...o si ya es favorita */
+.favorito:hover { transform: scale(1.12); }
+.favorito.activo { color: #ff4d6d; }
+
+.estado { text-align: center; color: var(--secundario); margin: 0 0 60px; min-height: 1.5em; }
+
+/* ===== Reproductor ===== */
+.modal-video[hidden] { display: none; }
+.modal-video { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 22px; background: rgba(0,0,0,.88); backdrop-filter: blur(9px); }
+.modal-contenido { position: relative; width: min(1100px, 100%); background: #1b1d21; padding: 24px; border-radius: 14px; box-shadow: 0 25px 90px #000c; }
+.modal-contenido h2 { margin: 0 55px 18px 0; font-size: clamp(18px, 2.5vw, 26px); }
+.modal-contenido video { display: block; width: 100%; max-height: 75vh; background: #000; border-radius: 8px; }
+.cerrar-video { position: absolute; top: 12px; right: 15px; border: 0; background: transparent; color: white; font-size: 38px; cursor: pointer; line-height: 1; }
+.cerrar-video:hover { color: var(--acento); }
+.descripcion-video { color: var(--secundario); margin: 14px 0 0; line-height: 1.5; }
+
+/* ===== Móvil (pantallas de 700px o menos) ===== */
+@media (max-width: 700px) {
+  .cabecera { flex-wrap: wrap; gap: 12px; }
+  .filtros { margin-left: 0; width: 100%; }
+  .filtros input { flex: 1; width: auto; }
+  .destacada { padding-top: 150px; }
+  .destacada-poster { display: none; }       /* en el móvil no cabe el póster */
+  .fila article { flex-basis: 130px; }
+  .diapositiva { padding: 20px; }
+  .diapositiva-poster { height: 180px; }
+  .diapositiva-texto .descripcion { display: none; }
+  main { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* =====================================================================
+   Mejoras de la segunda versión
+   ===================================================================== */
+
+/* ----- Cuenta en la cabecera ----- */
+.cuenta { display: flex; align-items: center; gap: 12px; }
+.saludo { color: #ddd; font-size: 14px; white-space: nowrap; }
+.boton-cuenta {
+  background: var(--acento);
+  color: #101114;
+  border: 0;
+  border-radius: 6px;
+  padding: 9px 16px;
+  font: inherit;
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+}
+/* filter: brightness(1.1) aclara un poco el botón al pasar el ratón */
+.boton-cuenta:hover { filter: brightness(1.1); }
+
+/* ----- Barra roja de "Seguir viendo" en la tarjeta ----- */
+article { position: relative; }
+/* Fondo gris semitransparente; dentro va un div rojo cuyo ancho (%) pone el JavaScript */
+.barra-progreso { height: 4px; background: #ffffff33; border-radius: 2px; margin: -10px 4px 8px; position: relative; overflow: hidden; }
+.barra-progreso div { height: 100%; background: #e50914; }
+.seccion-seguir h2::before { content: "▶ "; color: var(--acento); }
+
+/* ----- Ficha de la película ----- */
+/* Si la ventana tiene el atributo hidden, no se ve (display: flex de abajo lo anularía si no) */
+.modal-ficha[hidden], .modal-cuenta[hidden] { display: none; }
+.modal-ficha {
+  /* fixed + inset: 0 = ocupa toda la pantalla; backdrop-filter desenfoca lo que hay detrás */
+  position: fixed; inset: 0; z-index: 900;
+  background: rgba(0, 0, 0, .8);
+  backdrop-filter: blur(6px);
+  overflow-y: auto;               /* si la ficha es larga, se hace scroll dentro */
+  padding: 40px 16px;
+}
+.ficha { position: relative; max-width: 980px; margin: 0 auto; background: var(--superficie); border-radius: 14px; overflow: hidden; box-shadow: 0 25px 90px #000c; }
+.ficha .cerrar-video { z-index: 3; }
+.ficha-cabecera { position: relative; display: flex; gap: 30px; padding: 40px; align-items: flex-end; min-height: 380px; }
+.ficha-fondo {
+  position: absolute; inset: 0;
+  background-size: cover; background-position: center;
+  filter: blur(28px) brightness(.45);
+  transform: scale(1.2);          /* para que el desenfoque no deje bordes claros */
+}
+/* ::after añade una capa encima del fondo con un degradado hacia el color de la ficha */
+.ficha-cabecera::after { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent 40%, var(--superficie)); }
+.ficha-poster { position: relative; z-index: 1; width: 210px; border-radius: 8px; box-shadow: 0 15px 40px #000b; }
+.ficha-texto { position: relative; z-index: 1; flex: 1; }
+/* clamp(mínimo, ideal, máximo): el título crece con la pantalla pero sin pasar de 26 a 42 px */
+.ficha-texto h2 { font-size: clamp(26px, 4vw, 42px); margin: 0 0 8px; line-height: 1.1; }
+.ficha-texto .descripcion { color: #e2e2e2; line-height: 1.55; margin: 0 0 16px; font-size: 16px; }
+.ficha-progreso { color: var(--acento); font-weight: 600; margin: 0 0 16px; }
+.ficha-subtitulo { margin: 0; padding: 10px 40px 14px; font-size: 20px; }
+.ficha-relacionadas {
+  display: grid;
+  /* Rejilla: tantas columnas como quepan, de mínimo 140 px */
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 18px;
+  padding: 0 40px 40px;
+}
+.ficha-relacionadas article { width: auto; }
+
+/* ----- Ventana de entrar / crear cuenta ----- */
+.modal-cuenta { position: fixed; inset: 0; z-index: 950; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(0, 0, 0, .8); backdrop-filter: blur(6px); }
+/* min(400px, 100%): mide 400 px, pero en un móvil estrecho ocupa todo el ancho */
+.caja-cuenta { position: relative; width: min(400px, 100%); background: var(--superficie); border-radius: 14px; padding: 34px 30px 26px; box-shadow: 0 25px 90px #000c; }
+.caja-cuenta h2 { margin: 0 0 6px; font-size: 26px; }
+.sub-cuenta { color: var(--secundario); margin: 0 0 20px; font-size: 14px; line-height: 1.4; }
+.caja-cuenta label { display: block; font-size: 13px; font-weight: 600; color: #ddd; margin-bottom: 14px; }
+.caja-cuenta label[hidden] { display: none; }
+.caja-cuenta input {
+  display: block; width: 100%; margin-top: 6px;
+  padding: 11px 12px; border-radius: 6px; border: 1px solid #333; background: #101114; color: var(--texto); font: inherit;
+}
+.caja-cuenta input:focus { outline: 2px solid var(--acento); border-color: transparent; }
+/* min-height: el hueco del error está reservado aunque esté vacío, así el formulario no "salta" */
+.error-cuenta { color: #ff6b6b; min-height: 1.2em; margin: 0 0 10px; font-size: 13px; }
+.boton-enviar { width: 100%; justify-content: center; }
+.cambiar-cuenta { text-align: center; color: var(--secundario); font-size: 14px; margin: 16px 0 0; }
+.cambiar-cuenta button { background: none; border: 0; color: var(--acento); font: inherit; font-weight: 700; cursor: pointer; }
+
+/* ----- Aviso pequeño ----- */
+.aviso[hidden] { display: none; }
+.aviso {
+  /* Centrado abajo: left 50% lo pone en la mitad y translateX(-50%) lo mueve la mitad de su ancho */
+  position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+  z-index: 1100; background: #2a2c31; color: #fff;
+  padding: 12px 18px; border-radius: 8px; border-left: 4px solid var(--acento);
+  box-shadow: 0 10px 30px #000a; font-size: 14px; max-width: 90vw;
+}
+
+/* En pantallas pequeñas la ficha se pone en columna (póster arriba, texto debajo) */
+@media (max-width: 760px) {
+  .saludo { display: none; }
+  .ficha-cabecera { flex-direction: column; align-items: flex-start; padding: 60px 20px 24px; }
+  .ficha-poster { width: 150px; }
+  .ficha-subtitulo { padding: 10px 20px 14px; }
+  .ficha-relacionadas { padding: 0 20px 24px; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); }
+}

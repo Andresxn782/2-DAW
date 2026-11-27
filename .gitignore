@@ -3,3 +3,12 @@
 
 # JSDoc
 002-Desarrollo web en entorno cliente/001-Selección de arquitecturas y tecnologías de programación/006-Herramientas de programación y prueba sobre clientes web. Librerías y frameworks/documentacionYTesting/docs/
+
+# Panel personal de accesos rápidos (lleva datos privados)
+Accesos rapidos/
+
+# Simulacro de examen: archivos grandes o temporales que no se suben
+# (el modelo de IA ocupa 2,5 GB y se descarga solo la primera vez)
+003-Desarrollo web en entorno servidor/simulacro examen/3-Generador IA/modelo/
+003-Desarrollo web en entorno servidor/simulacro examen/3-Generador IA/peticiones/
+003-Desarrollo web en entorno servidor/simulacro examen/4-AEMET/cache/

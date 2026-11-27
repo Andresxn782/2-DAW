@@ -1,0 +1,521 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <title>Turquesa · Minichat</title>
+    <!--
+      Mejoras que he añadido al minichat:
+       - Arreglado un fallo: con encodeURI, si el mensaje llevaba "&" o "#" llegaba cortado.
+         Ahora el mensaje se envía por POST con FormData.
+       - Solo pido los mensajes nuevos y los añado al final (antes se borraba y se repintaba todo cada segundo).
+       - Mis mensajes salen a la derecha y en verde.
+       - Se recuerda el nombre con localStorage (antes se guardaba pero no se usaba).
+       - No se puede entrar sin nombre ni enviar mensajes vacíos.
+       - Salas: general, clase y examen.
+       - Aviso en pantalla si hay un error.
+       - Pantalla de entrada nueva: tarjeta con logo, elegir sala al entrar,
+         entrar también pulsando Enter y fondo con degradado.
+    -->
+    <style>
+      /* La página ocupa toda la ventana y sin márgenes */
+      html,body{
+        width:100%;
+        height:100%;
+        padding:0px;
+        margin:0px;
+      }
+
+      /* Quito los márgenes que traen los párrafos por defecto */
+      p{
+        padding:0px;
+        margin:0px;
+      }
+
+      /* Centro todo en la pantalla con flex (horizontal y vertical) */
+      body{
+        display:flex;
+        /* Mejora: fondo con degradado turquesa en vez de gris */
+        background:linear-gradient(135deg, #1fb5a8, #0b4f6c);
+        justify-content:center;
+        align-items:center;
+        font-family:sans-serif;
+      }
+
+      /* ---------- Pantalla de entrada (mejora: antes era una caja gris muy sosa) ---------- */
+
+      /* Tarjeta blanca centrada */
+      #login{
+        width:320px;
+        padding:35px 30px;
+        background:white;
+        display:flex;
+        flex-direction:column;
+        gap:12px;
+        border-radius:16px;
+        box-shadow:0px 15px 40px rgba(0,0,0,0.3);   /* sombra para que parezca que flota */
+        animation:aparecer 0.5s ease;               /* entra con una pequeña animación */
+      }
+
+      /* La animación: empieza transparente y un poco más abajo, y sube hasta su sitio */
+      @keyframes aparecer{
+        from{ opacity:0; transform:translateY(20px); }
+        to{ opacity:1; transform:translateY(0); }
+      }
+
+      /* Logo: un círculo turquesa con la letra T */
+      #login .logo{
+        width:70px;
+        height:70px;
+        margin:0 auto;               /* margin auto a los lados lo centra */
+        border-radius:50%;           /* 50% lo convierte en un círculo */
+        background:turquoise;
+        color:white;
+        font-size:36px;
+        font-weight:bold;
+        display:flex;                /* con flex centro la T dentro del círculo */
+        justify-content:center;
+        align-items:center;
+        box-shadow:0px 5px 15px rgba(64,224,208,0.5);
+      }
+
+      /* Título "Turquesa" centrado */
+      #login h1{
+        margin:0;
+        text-align:center;
+        color:#0b4f6c;
+        font-size:28px;
+      }
+
+      /* Texto pequeño gris debajo del título */
+      #login .subtitulo{
+        text-align:center;
+        color:#777;
+        font-size:14px;
+        margin-bottom:10px;
+      }
+
+      /* Etiquetas de los campos en negrita */
+      #login label{
+        font-size:13px;
+        font-weight:bold;
+        color:#555;
+      }
+
+      /* El campo del nombre y el desplegable de la sala con el mismo estilo */
+      #login input, #login select{
+        background:white;
+        padding:12px;
+        border:1px solid #ccc;
+        border-radius:10px;
+        font-size:15px;
+        outline:none;
+      }
+
+      /* Al hacer clic en el campo, el borde se pone turquesa */
+      #login input:focus, #login select:focus{
+        border-color:turquoise;
+        box-shadow:0 0 0 3px rgba(64,224,208,0.25);
+      }
+
+      #login button{
+        margin-top:8px;
+        padding:13px;
+        border:0;
+        border-radius:10px;
+        background:turquoise;
+        color:#0b4f6c;
+        font-size:16px;
+        font-weight:bold;
+        cursor:pointer;              /* la manita al pasar el ratón */
+        transition:background 0.2s, transform 0.2s;
+      }
+
+      /* Al pasar el ratón por el botón cambia de color y sube un poco */
+      #login button:hover{
+        background:#2cc5b8;
+        transform:translateY(-2px);
+      }
+
+      /* Nota pequeña del final */
+      #login .nota{
+        text-align:center;
+        font-size:12px;
+        color:#999;
+      }
+
+      /* Caja del chat: oculta al principio (display:none); el JavaScript la cambia a flex al entrar */
+      #chat{
+        display:none;
+        width:400px;
+        height:600px;
+        padding:20px;
+        background:white;
+        flex-direction:column;
+        gap:10px;
+        border-radius:10px;
+        box-shadow:0px 10px 30px rgba(0,0,0,0.2);
+      }
+
+      /* Cabecera del chat con el nombre, la sala y el botón de salir */
+      #chat header{
+        display:flex;
+        justify-content:space-between;
+        align-items:center;
+      }
+
+      /* Mejora: el nombre del chat con el color del logo */
+      #chat header strong{
+        color:#0b4f6c;
+      }
+
+      /* Mejora: el desplegable de sala y el botón Salir con el mismo estilo que la entrada */
+      #chat header select, #chat header button{
+        padding:6px 10px;
+        border:1px solid #ccc;
+        border-radius:8px;
+        background:white;
+        cursor:pointer;
+      }
+
+      /* Gris al pasar el ratón por Salir */
+      #chat header button:hover{
+        background:#f2f2f2;
+      }
+
+      /* Zona de los mensajes: ocupa el espacio que sobra (flex:1) y si hay muchos sale scroll (overflow-y) */
+      #chat main{
+        flex:1;
+        background:#f2f2f2;
+        padding:15px;
+        border-radius:8px;
+        overflow-y:auto;
+        display:flex;
+        flex-direction:column;
+        gap:10px;
+      }
+
+      /* Cada mensaje es una burbuja turquesa; la esquina de abajo a la izquierda casi recta hace de "pico" */
+      #chat article{
+        background:turquoise;
+        padding:10px 15px;
+        border-radius:15px 15px 15px 3px;
+        max-width:75%;
+        width:max-content;
+        font-size:14px;
+        box-shadow:0px 2px 5px rgba(0,0,0,0.1);
+      }
+
+      /* Mejora: mis mensajes a la derecha y en verde */
+      #chat article.mio{
+        align-self:flex-end;
+        background:#d9fdd3;
+        border-radius:15px 15px 3px 15px;
+      }
+
+      /* Nombre de quien escribe */
+      #chat article .autor{
+        font-weight:bold;
+        font-size:12px;
+      }
+
+      /* Hora del mensaje, pequeña y a la derecha */
+      #chat article time{
+        display:block;
+        text-align:right;
+        font-size:10px;
+        color:#555;
+      }
+
+      /* Barra de abajo donde está la caja de texto */
+      #chat nav{
+        display:flex;
+        width:100%;
+      }
+
+      /* Caja de texto con forma de píldora (border-radius grande) */
+      #chat nav input{
+        width:100%;
+        padding:12px 15px;
+        border:1px solid #ccc;
+        border-radius:20px;
+        outline:none;
+        font-size:14px;
+      }
+
+      /* Al escribir, el borde se pone turquesa */
+      #chat nav input:focus{
+        border-color:turquoise;
+        box-shadow:0 0 0 3px rgba(64,224,208,0.2);
+      }
+
+      /* Mejora: caja para los errores (oculta hasta que haya uno) */
+      .error{
+        display:none;
+        background:#fde2e2;
+        color:#a12622;
+        padding:8px;
+        border-radius:6px;
+        font-size:13px;
+      }
+    </style>
+  </head>
+
+  <body>
+
+    <!-- Pantalla de entrada (mejora: tarjeta nueva con logo y elegir sala) -->
+    <div id="login">
+      <div class="logo">T</div>
+      <h1>Turquesa</h1>
+      <p class="subtitulo">El chat de la clase</p>
+
+      <!-- for="usuario" une la etiqueta con el campo: al pulsar el texto se pone el cursor en el campo -->
+      <label for="usuario">¿Cómo te llamas?</label>
+      <input type="text" id="usuario" maxlength="30" placeholder="Escribe tu nombre">
+
+      <!-- Mejora: elegir la sala ya desde la entrada -->
+      <label for="salaLogin">¿A qué sala quieres entrar?</label>
+      <select id="salaLogin">
+        <option value="general">#general</option>
+        <option value="clase">#clase</option>
+        <option value="examen">#examen</option>
+      </select>
+
+      <div class="error" id="errorLogin"></div> <!-- aquí sale "Escribe tu nombre para entrar." -->
+      <button id="entrar">Entrar al chat</button>
+      <p class="nota">Tu nombre se recordará en este navegador</p>
+    </div>
+
+    <!-- Pantalla del chat (oculta hasta que se entra) -->
+    <div id="chat">
+      <header>
+        <strong id="quienSoy"></strong> <!-- "Turquesa · nombre" (lo pone el JavaScript) -->
+        <div>
+          <!-- Desplegable para cambiar de sala sin salir -->
+          <select id="sala">
+            <option value="general">#general</option>
+            <option value="clase">#clase</option>
+            <option value="examen">#examen</option>
+          </select>
+          <button id="salir">Salir</button>
+        </div>
+      </header>
+
+      <!-- Aquí el JavaScript va metiendo los mensajes -->
+      <main></main>
+
+      <!-- Caja para los errores del chat -->
+      <div class="error" id="errorChat"></div>
+
+      <!-- Caja para escribir. maxlength = como mucho 500 letras -->
+      <nav>
+        <input type="text" id="mensaje" maxlength="500" placeholder="Escribe un mensaje y pulsa Enter">
+      </nav>
+    </div>
+
+    <script>
+      let nombre = ""           // nombre del usuario que ha entrado
+      let ultimoId = 0          // id del último mensaje que ya tengo en pantalla
+      let temporizador = null   // guardo el setTimeout para poder pararlo con clearTimeout
+
+      // Guardo los elementos que más uso para no buscarlos cada vez
+      let principal = document.querySelector("main")          // zona de los mensajes
+      let selectorSala = document.querySelector("#sala")      // desplegable de sala del chat
+      let inputmensaje = document.querySelector("#mensaje")   // caja para escribir
+
+      // Enseña un error en la caja que le pase (o la oculta si el texto está vacío)
+      function mostrarError(caja, texto){
+        caja.textContent = texto
+        if(texto == ""){
+          caja.style.display = "none"
+        } else {
+          caja.style.display = "block"
+        }
+      }
+
+      // ---------- Entrar ----------
+      function entrar(nombreEscrito){
+        nombre = nombreEscrito.trim()
+
+        // Mejora: no dejo entrar sin nombre
+        if(nombre == ""){
+          mostrarError(document.querySelector("#errorLogin"), "Escribe tu nombre para entrar.")
+          return
+        }
+
+        localStorage.setItem("usuario", nombre)                  // guardo el nombre en el navegador para la próxima vez
+        document.querySelector("#quienSoy").textContent = "Turquesa · " + nombre
+        document.querySelector("#login").style.display = "none" // escondo la entrada
+        document.querySelector("#chat").style.display = "flex"  // y enseño el chat
+        cambiarSala()                                            // cargo los mensajes de la sala
+      }
+
+      // Al pulsar el botón, pongo en el chat la sala que se ha elegido en la entrada y entro
+      document.querySelector("#entrar").onclick = function(){
+        selectorSala.value = document.querySelector("#salaLogin").value
+        entrar(document.querySelector("#usuario").value)
+      }
+
+      // Mejora: también se puede entrar pulsando Enter en el campo del nombre
+      document.querySelector("#usuario").onkeyup = function(e){
+        if(e.key == "Enter"){
+          document.querySelector("#entrar").click()   // hago como si se pulsara el botón
+        }
+      }
+
+      // ---------- Salir ----------
+      document.querySelector("#salir").onclick = function(){
+        localStorage.removeItem("usuario")                       // olvido el nombre guardado
+        nombre = ""
+        clearTimeout(temporizador)                               // dejo de pedir mensajes
+        document.querySelector("#chat").style.display = "none"  // escondo el chat
+        document.querySelector("#login").style.display = "flex" // y vuelvo a la entrada
+        document.querySelector("#usuario").value = ""           // vacío el nombre para el siguiente
+        mostrarError(document.querySelector("#errorLogin"), "")  // y quito el error si lo había
+      }
+
+      // ---------- Salas ----------
+      selectorSala.onchange = cambiarSala   // al elegir otra sala en el desplegable
+
+      // Al cambiar de sala vacío los mensajes y vuelvo a pedirlos desde el principio
+      function cambiarSala(){
+        clearTimeout(temporizador)   // cancelo la petición que estaba programada
+        ultimoId = 0                 // 0 = no tengo ningún mensaje, así el servidor me los da todos
+        principal.innerHTML = ""     // borro los mensajes de la sala anterior
+        bucle()                      // y pido los de la nueva
+      }
+
+      // ---------- Pintar un mensaje ----------
+      function pintarMensaje(mensaje){
+        let articulo = document.createElement("article")   // cada mensaje es un <article> (la burbuja)
+
+        // Mejora: si el mensaje es mío le pongo la clase "mio"
+        if(mensaje.usuario == nombre){
+          articulo.classList.add("mio")
+        }
+
+        let usuario = document.createElement("p")
+        usuario.className = "autor"
+        usuario.textContent = mensaje.usuario     // textContent para que no se pueda meter HTML
+
+        let texto = document.createElement("p")          // párrafo con el texto del mensaje
+        texto.textContent = mensaje.mensaje
+
+        let fecha = document.createElement("time")       // etiqueta para la hora
+        fecha.textContent = mensaje.fecha.substring(11, 16)   // solo la hora: HH:MM
+
+        // meto el nombre, el texto y la hora dentro de la burbuja, y la burbuja al final del chat
+        articulo.appendChild(usuario)
+        articulo.appendChild(texto)
+        articulo.appendChild(fecha)
+        principal.appendChild(articulo)
+      }
+
+      // ---------- Pedir mensajes cada segundo ----------
+      function bucle(){
+        let sala = selectorSala.value   // apunto la sala en la que estoy al pedir
+
+        // Mejora: pido solo los mensajes nuevos (desde el último id que tengo)
+        fetch("servidor.php?accion=get&sala=" + sala + "&desde=" + ultimoId)
+
+        .then(function(resultado){
+          // resultado.ok es true si el código HTTP es 200-299
+          if(!resultado.ok){
+            throw new Error("Error HTTP: " + resultado.status)   // si no, salto al catch
+          }
+          return resultado.json()       // convierto la respuesta de JSON a un array de JavaScript
+        })
+
+        .then(function(datos){
+          mostrarError(document.querySelector("#errorChat"), "")   // si había un error de conexión, lo quito
+
+          // Si mientras esperaba han cambiado de sala, no pinto estos mensajes
+          if(sala != selectorSala.value){
+            return
+          }
+
+          // Mejora: añado los mensajes nuevos al final, sin borrar los que ya había
+          datos.forEach(function(mensaje){
+            if(Number(mensaje.id) <= ultimoId){   // si ya lo tengo pintado, lo salto
+              return
+            }
+            pintarMensaje(mensaje)
+            ultimoId = Number(mensaje.id)         // apunto el último id para la próxima petición
+          })
+
+          // Si han llegado mensajes, bajo hasta el último
+          if(datos.length > 0){
+            principal.scrollTop = principal.scrollHeight   // scrollHeight es el alto total: bajo del todo
+          }
+        })
+
+        .catch(function(error){
+          console.error("Error al obtener los mensajes:", error)   // lo dejo en la consola (F12) para depurar
+          mostrarError(document.querySelector("#errorChat"), "No se puede conectar con el servidor.")
+        })
+
+        // Cuando termina (bien o mal) programo la siguiente petición dentro de 1 segundo
+        .then(function(){
+          if(nombre != ""){                        // si ha salido del chat, dejo de pedir
+            clearTimeout(temporizador)
+            temporizador = setTimeout(bucle, 1000) // vuelvo a llamar a bucle() dentro de 1000 ms
+          }
+        })
+      }
+
+      // ---------- Enviar un mensaje ----------
+      inputmensaje.onkeyup = function(e){        // cada vez que suelto una tecla en la caja...
+
+        if(e.code == "Enter" || e.key == "Enter"){   // ...si es Enter, envío
+
+          let mensaje = this.value.trim()      // this = la caja de texto
+
+          // Mejora: no envío mensajes vacíos
+          if(mensaje == ""){
+            return
+          }
+
+          // Mejora: envío por POST con FormData.
+          // Antes iba en la URL con encodeURI y un "&" cortaba el mensaje.
+          let datos = new FormData()           // los datos del formulario que voy a enviar
+          datos.append("usuario", nombre)
+          datos.append("mensaje", mensaje)
+          datos.append("sala", selectorSala.value)
+
+          fetch("servidor.php?accion=post", {
+            method: "POST",                    // por POST: los datos van en el cuerpo, no en la URL
+            body: datos
+          })
+
+          .then(function(resultado){
+            return resultado.json()            // leo la respuesta del servidor {ok, id} o {ok, error}
+          })
+
+          .then(function(respuesta){
+            if(respuesta.ok){
+              inputmensaje.value = ""            // se ha guardado: vacío la caja
+              mostrarError(document.querySelector("#errorChat"), "")
+            } else {
+              // El servidor me dice por qué no lo ha guardado
+              mostrarError(document.querySelector("#errorChat"), respuesta.error)
+            }
+          })
+
+          .catch(function(error){
+            console.error("Error al enviar el mensaje:", error)
+            mostrarError(document.querySelector("#errorChat"), "No se ha podido enviar el mensaje.")
+          })
+
+        }
+
+      }
+
+      // ---------- Al abrir la página ----------
+      // Mejora: si ya había un nombre guardado, entro directamente
+      let nombreGuardado = localStorage.getItem("usuario")   // null si no hay ninguno
+      if(nombreGuardado){
+        entrar(nombreGuardado)
+      }
+    </script>
+
+  </body>
+</html>

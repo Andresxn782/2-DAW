@@ -13,7 +13,7 @@ Abre `index.html` en el navegador.
 - [x] Paso 2: Añadir al carrito
 - [x] Paso 3: Pintar el carrito
 - [x] Paso 4: Procesar el pedido
-- [ ] Paso 5: Ayudas al escribir
+- [x] Paso 5: Ayudas al escribir
 - [ ] Paso 6: Validar antes de pagar
 - [ ] Paso 7: Formatos con expresiones regulares
 - [ ] Paso 8: Toques finales

@@ -147,7 +147,7 @@
             </div>
             <div class="campo">
               <label for="movil">Móvil</label>
-              <input id="movil" name="movil" type="tel" autocomplete="tel" />
+              <input id="movil" name="movil" type="tel" inputmode="numeric" autocomplete="tel" />
             </div>
             <div class="campo">
               <label for="dni">DNI</label>
@@ -159,7 +159,7 @@
             </div>
             <div class="campo">
               <label for="cp">Código postal</label>
-              <input id="cp" name="cp" type="text" autocomplete="postal-code" />
+              <input id="cp" name="cp" type="text" inputmode="numeric" maxlength="5" autocomplete="postal-code" />
             </div>
             <div class="campo">
               <label for="provincia">Provincia</label>
@@ -242,21 +242,22 @@
             <p class="aviso">No uses una tarjeta real: prueba con 4111 1111 1111 1111.</p>
             <div class="campo">
               <label for="tarjeta">Tarjeta</label>
-              <input id="tarjeta" name="tarjeta" type="text" autocomplete="cc-number" />
+              <input id="tarjeta" name="tarjeta" type="text" inputmode="numeric" autocomplete="cc-number" />
             </div>
             <div class="campo">
               <label for="caducidad">Caducidad (MM/AA)</label>
-              <input id="caducidad" name="caducidad" type="text" autocomplete="cc-exp" placeholder="MM/AA" />
+              <input id="caducidad" name="caducidad" type="text" inputmode="numeric" autocomplete="cc-exp" placeholder="MM/AA" />
             </div>
             <div class="campo">
               <label for="cvv">CVV</label>
-              <input id="cvv" name="cvv" type="text" autocomplete="cc-csc" />
+              <input id="cvv" name="cvv" type="text" inputmode="numeric" autocomplete="cc-csc" />
             </div>
           </fieldset>
 
           <div class="campo">
             <label for="notas">Notas (opcional)</label>
             <textarea id="notas" name="notas" rows="3" maxlength="200"></textarea>
+            <p class="contador-notas"><span id="contador-notas">0</span> / 200 caracteres</p>
           </div>
 
           <div class="opcion">

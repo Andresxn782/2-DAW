@@ -7,6 +7,14 @@ const carritoVacio = document.querySelector('#carrito-vacio');
 const gastos = document.querySelector('#gastos');
 const total = document.querySelector('#total');
 const formulario = document.querySelector('#formulario');
+const tarjeta = document.querySelector('#tarjeta');
+const caducidad = document.querySelector('#caducidad');
+const cvv = document.querySelector('#cvv');
+const movil = document.querySelector('#movil');
+const notas = document.querySelector('#notas');
+const contadorNotas = document.querySelector('#contador-notas');
+const condiciones = document.querySelector('#condiciones');
+const botonPagar = document.querySelector('#pagar');
 const resumen = document.querySelector('#resumen');
 const resumenLista = document.querySelector('#resumen-lista');
 
@@ -137,6 +145,41 @@ function pintarResumen() {
   textos.forEach((texto) => resumenLista.append(crearElemento('li', texto)));
 }
 
+// ----- AYUDAS AL ESCRIBIR -----
+
+// Quita todo lo que no sea un dígito
+function soloDigitos(texto) {
+  return texto.replace(/\D/g, '');
+}
+
+// "4111111111111111" -> "4111 1111 1111 1111"
+function formatearTarjeta(texto) {
+  // Pone un espacio tras cada grupo de 4 dígitos si después hay otro dígito
+  return soloDigitos(texto).slice(0, 16).replace(/(\d{4})(?=\d)/g, '$1 ');
+}
+
+// "1227" -> "12/27". La barra sale con el tercer dígito para poder borrar sin atascarse
+function formatearCaducidad(texto) {
+  const digitos = soloDigitos(texto).slice(0, 4);
+  if (digitos.length <= 2) {
+    return digitos;
+  }
+  return digitos.slice(0, 2) + '/' + digitos.slice(2);
+}
+
+// Quita el prefijo de España (+34 o 0034) si se pega el número con él
+function formatearMovil(texto) {
+  return soloDigitos(texto.replace(/^\s*(\+|00)34/, '')).slice(0, 9);
+}
+
+function actualizarContadorNotas() {
+  contadorNotas.textContent = notas.value.length;
+}
+
+function actualizarBotonPagar() {
+  botonPagar.disabled = !condiciones.checked;
+}
+
 // ----- EVENTOS -----
 
 // Delegación: un solo manejador en el catálogo para todos los botones
@@ -186,6 +229,27 @@ formulario.addEventListener('change', (event) => {
   }
 });
 
+// input salta al teclear, al pegar y al autocompletar
+// shortcut: al corregir en medio del número el cursor salta al final, guardar su posición si molesta
+tarjeta.addEventListener('input', () => {
+  tarjeta.value = formatearTarjeta(tarjeta.value);
+});
+
+caducidad.addEventListener('input', () => {
+  caducidad.value = formatearCaducidad(caducidad.value);
+});
+
+cvv.addEventListener('input', () => {
+  cvv.value = soloDigitos(cvv.value).slice(0, 3);
+});
+
+movil.addEventListener('input', () => {
+  movil.value = formatearMovil(movil.value);
+});
+
+notas.addEventListener('input', actualizarContadorNotas);
+condiciones.addEventListener('change', actualizarBotonPagar);
+
 // submit salta tanto con el botón Pagar como con Intro
 formulario.addEventListener('submit', (event) => {
   event.preventDefault(); // Evita que se recargue la página
@@ -193,3 +257,8 @@ formulario.addEventListener('submit', (event) => {
   resumen.hidden = false;
   resumen.focus();
 });
+
+// ----- AL ABRIR LA PÁGINA -----
+// El navegador puede conservar lo escrito al recargar
+actualizarContadorNotas();
+actualizarBotonPagar();

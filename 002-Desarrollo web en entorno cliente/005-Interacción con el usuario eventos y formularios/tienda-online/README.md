@@ -11,7 +11,7 @@ Abre `index.html` en el navegador.
 
 - [x] Paso 1: La tienda en HTML
 - [x] Paso 2: Añadir al carrito
-- [ ] Paso 3: Pintar el carrito
+- [x] Paso 3: Pintar el carrito
 - [ ] Paso 4: Procesar el pedido
 - [ ] Paso 5: Ayudas al escribir
 - [ ] Paso 6: Validar antes de pagar

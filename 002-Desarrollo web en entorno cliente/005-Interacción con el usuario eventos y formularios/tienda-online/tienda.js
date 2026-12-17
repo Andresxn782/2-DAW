@@ -1,9 +1,27 @@
 // ----- ELEMENTOS DE LA PÁGINA -----
 const catalogo = document.querySelector('#catalogo');
 const contador = document.querySelector('#contador');
+const seccionCarrito = document.querySelector('#carrito');
+const listaCarrito = document.querySelector('#lista-carrito');
+const carritoVacio = document.querySelector('#carrito-vacio');
+const total = document.querySelector('#total');
 
 // Cada línea del carrito es un objeto: { id, nombre, precio, cantidad }
-const carrito = [];
+let carrito = [];
+
+// ----- FUNCIONES DE AYUDA -----
+
+// 9.9 -> "9,90 €"
+function formatearPrecio(numero) {
+  return numero.toFixed(2).replace('.', ',') + ' €';
+}
+
+// Crea un elemento con su texto
+function crearElemento(etiqueta, texto) {
+  const elemento = document.createElement(etiqueta);
+  elemento.textContent = texto;
+  return elemento;
+}
 
 // ----- CARRITO -----
 
@@ -18,9 +36,60 @@ function anadirProducto(id, nombre, precio) {
   }
 }
 
+// Suma o resta unidades; si se queda en 0, la línea se elimina
+function cambiarCantidad(id, cambio) {
+  const linea = carrito.find((producto) => producto.id === id);
+  linea.cantidad += cambio;
+
+  if (linea.cantidad === 0) {
+    eliminarProducto(id);
+  }
+}
+
+function eliminarProducto(id) {
+  carrito = carrito.filter((producto) => producto.id !== id);
+}
+
+function calcularSubtotal() {
+  return carrito.reduce((suma, linea) => suma + linea.precio * linea.cantidad, 0);
+}
+
 // Muestra en la cabecera el total de unidades
 function actualizarContador() {
   contador.textContent = carrito.reduce((suma, linea) => suma + linea.cantidad, 0);
+}
+
+// Crea uno de los botones de una línea: sumar, restar o eliminar
+function crearBotonLinea(accion, texto, descripcion) {
+  const boton = crearElemento('button', texto);
+  boton.type = 'button';
+  boton.className = 'boton-linea';
+  boton.dataset.accion = accion;
+  boton.setAttribute('aria-label', descripcion);
+  return boton;
+}
+
+// Repinta el carrito entero a partir del array
+function pintarCarrito() {
+  listaCarrito.textContent = '';
+
+  carrito.forEach((linea) => {
+    const elemento = document.createElement('li');
+    elemento.dataset.id = linea.id;
+    elemento.append(
+      crearElemento('span', linea.nombre),
+      crearBotonLinea('restar', '−', 'Quitar una unidad de ' + linea.nombre),
+      crearElemento('span', linea.cantidad),
+      crearBotonLinea('sumar', '+', 'Añadir una unidad de ' + linea.nombre),
+      crearElemento('strong', formatearPrecio(linea.precio * linea.cantidad)),
+      crearBotonLinea('eliminar', '✕', 'Eliminar ' + linea.nombre)
+    );
+    listaCarrito.append(elemento);
+  });
+
+  carritoVacio.hidden = carrito.length > 0;
+  total.textContent = formatearPrecio(calcularSubtotal());
+  actualizarContador();
 }
 
 // ----- EVENTOS -----
@@ -34,5 +103,33 @@ catalogo.addEventListener('click', (event) => {
 
   // Los atributos data- son texto: el precio se convierte a número
   anadirProducto(boton.dataset.id, boton.dataset.nombre, Number(boton.dataset.precio));
-  actualizarContador();
+  pintarCarrito();
+});
+
+// El listener está en la lista, que no se borra al repintar: basta con uno
+listaCarrito.addEventListener('click', (event) => {
+  const boton = event.target.closest('button');
+  if (!boton) {
+    return;
+  }
+
+  const id = boton.closest('li').dataset.id;
+  const accion = boton.dataset.accion;
+
+  if (accion === 'sumar') {
+    cambiarCantidad(id, 1);
+  } else if (accion === 'restar') {
+    cambiarCantidad(id, -1);
+  } else {
+    eliminarProducto(id);
+  }
+  pintarCarrito();
+
+  // Al repintar se borra el botón pulsado: se devuelve el foco para quien usa teclado
+  const botonNuevo = listaCarrito.querySelector(`[data-id="${id}"] [data-accion="${accion}"]`);
+  if (botonNuevo) {
+    botonNuevo.focus();
+  } else {
+    seccionCarrito.focus();
+  }
 });

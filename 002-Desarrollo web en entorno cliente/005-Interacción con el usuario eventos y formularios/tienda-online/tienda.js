@@ -4,7 +4,11 @@ const contador = document.querySelector('#contador');
 const seccionCarrito = document.querySelector('#carrito');
 const listaCarrito = document.querySelector('#lista-carrito');
 const carritoVacio = document.querySelector('#carrito-vacio');
+const gastos = document.querySelector('#gastos');
 const total = document.querySelector('#total');
+const formulario = document.querySelector('#formulario');
+const resumen = document.querySelector('#resumen');
+const resumenLista = document.querySelector('#resumen-lista');
 
 // Cada línea del carrito es un objeto: { id, nombre, precio, cantidad }
 let carrito = [];
@@ -54,6 +58,20 @@ function calcularSubtotal() {
   return carrito.reduce((suma, linea) => suma + linea.precio * linea.cantidad, 0);
 }
 
+// Depende del radio elegido; sin productos o sin elegir envío no se cobra nada
+function calcularGastos() {
+  const envio = document.querySelector('[name=envio]:checked');
+  if (!envio || carrito.length === 0) {
+    return 0;
+  }
+  return Number(envio.dataset.precio);
+}
+
+function pintarTotal() {
+  gastos.textContent = formatearPrecio(calcularGastos());
+  total.textContent = formatearPrecio(calcularSubtotal() + calcularGastos());
+}
+
 // Muestra en la cabecera el total de unidades
 function actualizarContador() {
   contador.textContent = carrito.reduce((suma, linea) => suma + linea.cantidad, 0);
@@ -88,8 +106,35 @@ function pintarCarrito() {
   });
 
   carritoVacio.hidden = carrito.length > 0;
-  total.textContent = formatearPrecio(calcularSubtotal());
+  pintarTotal();
   actualizarContador();
+}
+
+// ----- PEDIDO -----
+
+// Muestra los productos y los datos de envío. Los datos de la tarjeta no se enseñan
+function pintarResumen() {
+  const datos = new FormData(formulario); // Recoge todos los controles por su name
+  const provincia = formulario.elements.provincia;
+  // Con FormData saldría el value ("28"); interesa el texto ("Madrid")
+  const nombreProvincia = provincia.options[provincia.selectedIndex].text;
+
+  const textos = carrito.map(
+    (linea) => `${linea.cantidad} × ${linea.nombre}: ${formatearPrecio(linea.precio * linea.cantidad)}`
+  );
+  textos.push(
+    `Envío (${datos.get('envio')}): ${formatearPrecio(calcularGastos())}`,
+    `Total: ${formatearPrecio(calcularSubtotal() + calcularGastos())}`,
+    `Cliente: ${datos.get('nombre')}, ${datos.get('dni')}`,
+    `Contacto: ${datos.get('email')}, ${datos.get('movil')}`,
+    `Dirección: ${datos.get('direccion')}, ${datos.get('cp')} ${nombreProvincia}`
+  );
+  if (datos.get('notas')) {
+    textos.push(`Notas: ${datos.get('notas')}`);
+  }
+
+  resumenLista.textContent = '';
+  textos.forEach((texto) => resumenLista.append(crearElemento('li', texto)));
 }
 
 // ----- EVENTOS -----
@@ -132,4 +177,19 @@ listaCarrito.addEventListener('click', (event) => {
   } else {
     seccionCarrito.focus();
   }
+});
+
+// change burbujea: sirve para los tres radios del envío
+formulario.addEventListener('change', (event) => {
+  if (event.target.name === 'envio') {
+    pintarTotal();
+  }
+});
+
+// submit salta tanto con el botón Pagar como con Intro
+formulario.addEventListener('submit', (event) => {
+  event.preventDefault(); // Evita que se recargue la página
+  pintarResumen();
+  resumen.hidden = false;
+  resumen.focus();
 });

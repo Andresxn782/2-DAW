@@ -127,6 +127,7 @@
         <h2>Tu carrito</h2>
         <p id="carrito-vacio">El carrito está vacío.</p>
         <ul id="lista-carrito" class="lista-carrito"></ul>
+        <p class="gastos">Gastos de envío <span id="gastos">0,00 €</span></p>
         <p class="total">Total <strong id="total">0,00 €</strong></p>
       </section>
 
@@ -265,6 +266,12 @@
 
           <button id="pagar" type="submit" class="boton">Pagar</button>
         </form>
+      </section>
+
+      <!-- ----- RESUMEN (lo rellena JavaScript al enviar) ----- -->
+      <section id="resumen" class="panel" tabindex="-1" hidden>
+        <h2>Resumen del pedido</h2>
+        <ul id="resumen-lista"></ul>
       </section>
     </main>
   </body>

@@ -183,8 +183,14 @@ textarea {
   }
 }
 
-.total {
+.gastos {
   margin-bottom: 0;
+  color: var(--color-texto-suave);
+  text-align: right;
+}
+
+.total {
+  margin: 0;
   font-size: 20px;
   text-align: right;
 }

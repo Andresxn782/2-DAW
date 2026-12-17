@@ -116,6 +116,10 @@ function pintarCarrito() {
   carritoVacio.hidden = carrito.length > 0;
   pintarTotal();
   actualizarContador();
+
+  if (carrito.length > 0) {
+    quitarError('carrito');
+  }
 }
 
 // ----- PEDIDO -----
@@ -178,6 +182,79 @@ function actualizarContadorNotas() {
 
 function actualizarBotonPagar() {
   botonPagar.disabled = !condiciones.checked;
+}
+
+// ----- VALIDACIÓN -----
+
+// Añade un error a la lista si el texto o el select están vacíos
+function comprobarTexto(errores, campo, mensajeVacio) {
+  // trim() evita que solo espacios cuente como relleno
+  const valor = formulario.elements[campo].value.trim();
+
+  if (valor === '') {
+    errores.push({ campo, mensaje: mensajeVacio });
+  }
+}
+
+// Devuelve todos los errores, en el mismo orden que los campos de la página
+function validar() {
+  const errores = [];
+
+  comprobarTexto(errores, 'nombre', 'Escribe tu nombre');
+  comprobarTexto(errores, 'email', 'Escribe tu email');
+  comprobarTexto(errores, 'movil', 'Escribe tu móvil');
+  comprobarTexto(errores, 'dni', 'Escribe tu DNI');
+  comprobarTexto(errores, 'direccion', 'Escribe tu dirección');
+  comprobarTexto(errores, 'cp', 'Escribe tu código postal');
+  comprobarTexto(errores, 'provincia', 'Elige una provincia');
+
+  if (!document.querySelector('[name=envio]:checked')) {
+    errores.push({ campo: 'envio', mensaje: 'Elige un tipo de envío' });
+  }
+
+  comprobarTexto(errores, 'tarjeta', 'Escribe el número de tarjeta');
+  comprobarTexto(errores, 'caducidad', 'Escribe la caducidad');
+  comprobarTexto(errores, 'cvv', 'Escribe el CVV');
+
+  if (!condiciones.checked) {
+    errores.push({ campo: 'condiciones', mensaje: 'Acepta las condiciones' });
+  }
+
+  // Va el último para que el foco vaya antes a los campos del formulario
+  if (carrito.length === 0) {
+    errores.push({ campo: 'carrito', mensaje: 'Añade algún producto antes de pagar' });
+  }
+
+  return errores;
+}
+
+// Controles de un campo: uno, o los tres radios del envío. El carrito no tiene ninguno
+function buscarControles(campo) {
+  return formulario.querySelectorAll(`[name=${campo}]`);
+}
+
+function mostrarError(campo, mensaje) {
+  document.querySelector('#error-' + campo).textContent = mensaje;
+  buscarControles(campo).forEach((control) => {
+    control.classList.add('error');
+    control.setAttribute('aria-invalid', 'true');
+  });
+}
+
+function quitarError(campo) {
+  document.querySelector('#error-' + campo).textContent = '';
+  buscarControles(campo).forEach((control) => {
+    control.classList.remove('error');
+    control.removeAttribute('aria-invalid');
+  });
+}
+
+function enfocarCampo(campo) {
+  if (campo === 'carrito') {
+    seccionCarrito.focus();
+  } else {
+    buscarControles(campo)[0].focus();
+  }
 }
 
 // ----- EVENTOS -----
@@ -250,9 +327,33 @@ movil.addEventListener('input', () => {
 notas.addEventListener('input', actualizarContadorNotas);
 condiciones.addEventListener('change', actualizarBotonPagar);
 
+// Al corregir un campo marcado, su mensaje cambia o desaparece
+formulario.addEventListener('input', (event) => {
+  const campo = event.target.name;
+  if (!event.target.classList.contains('error')) {
+    return;
+  }
+
+  const error = validar().find((elemento) => elemento.campo === campo);
+  if (error) {
+    mostrarError(campo, error.mensaje);
+  } else {
+    quitarError(campo);
+  }
+});
+
 // submit salta tanto con el botón Pagar como con Intro
 formulario.addEventListener('submit', (event) => {
   event.preventDefault(); // Evita que se recargue la página
+
+  const errores = validar();
+  if (errores.length > 0) {
+    errores.forEach((error) => mostrarError(error.campo, error.mensaje));
+    enfocarCampo(errores[0].campo);
+    resumen.hidden = true; // Por si quedaba el de un pedido anterior
+    return;
+  }
+
   pintarResumen();
   resumen.hidden = false;
   resumen.focus();

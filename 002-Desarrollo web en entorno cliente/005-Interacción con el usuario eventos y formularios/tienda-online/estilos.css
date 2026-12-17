@@ -6,6 +6,7 @@
   --color-texto-suave: #56635a;
   --color-principal: #2f6b3f;
   --color-principal-suave: #dfeee1;
+  --color-error: #b3261e;
   --color-borde: #8a978d;
   --color-linea: #d9e0da;
 }
@@ -232,6 +233,25 @@ legend {
   background: #ffffff;
   color: inherit;
   font: inherit;
+}
+
+/* Los pone y los quita JavaScript al validar */
+.campo .error {
+  border-color: var(--color-error);
+}
+
+.opcion .error {
+  outline: 2px solid var(--color-error);
+}
+
+.mensaje-error {
+  display: block;
+  color: var(--color-error);
+  font-size: 14px;
+}
+
+.mensaje-error:empty {
+  display: none;
 }
 
 .opcion {

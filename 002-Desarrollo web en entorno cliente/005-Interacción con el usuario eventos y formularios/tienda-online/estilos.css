@@ -1,0 +1,201 @@
+/* ----- VARIABLES DE COLOR ----- */
+:root {
+  --color-fondo: #f3f6f1;
+  --color-panel: #ffffff;
+  --color-texto: #1f2a22;
+  --color-texto-suave: #56635a;
+  --color-principal: #2f6b3f;
+  --color-principal-suave: #dfeee1;
+  --color-borde: #8a978d;
+  --color-linea: #d9e0da;
+}
+
+/* ----- ESTILOS GENERALES ----- */
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
+  line-height: 1.5;
+  background: var(--color-fondo);
+  color: var(--color-texto);
+}
+
+main {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 16px;
+}
+
+.panel {
+  margin-top: 24px;
+  padding: 24px;
+  background: var(--color-panel);
+  border-radius: 12px;
+}
+
+.panel h2 {
+  margin-top: 0;
+}
+
+.boton {
+  padding: 10px 18px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--color-principal);
+  color: #ffffff;
+  font: inherit;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-principal);
+  outline-offset: 2px;
+}
+
+/* ----- CABECERA ----- */
+.cabecera {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 24px;
+  background: var(--color-panel);
+  border-bottom: 1px solid var(--color-linea);
+}
+
+.cabecera h1 {
+  margin: 0;
+  font-size: 24px;
+  color: var(--color-principal);
+}
+
+.enlace-carrito {
+  color: inherit;
+  text-decoration: none;
+}
+
+.contador {
+  display: inline-block;
+  min-width: 26px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--color-principal);
+  color: #ffffff;
+  font-weight: bold;
+  text-align: center;
+}
+
+/* Deja hueco para la cabecera fija al saltar a una sección o a un campo */
+section,
+input,
+select,
+textarea {
+  scroll-margin-top: 90px;
+}
+
+/* ----- CATÁLOGO ----- */
+.catalogo {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px;
+}
+
+.producto {
+  padding: 16px;
+  background: var(--color-panel);
+  border-radius: 12px;
+}
+
+.producto h3,
+.producto p {
+  margin: 8px 0;
+}
+
+.producto p {
+  color: var(--color-texto-suave);
+}
+
+.producto .precio {
+  color: var(--color-texto);
+  font-weight: bold;
+}
+
+.producto .boton {
+  width: 100%;
+}
+
+.dibujo {
+  display: block;
+  padding: 16px;
+  border-radius: 8px;
+  background: var(--color-principal-suave);
+  font-size: 56px;
+  line-height: 1.2;
+  text-align: center;
+}
+
+/* ----- CARRITO ----- */
+.lista-carrito {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.total {
+  margin-bottom: 0;
+  font-size: 20px;
+  text-align: right;
+}
+
+/* ----- FORMULARIO ----- */
+fieldset {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+  margin: 0 0 24px;
+  padding: 16px;
+  border: 1px solid var(--color-linea);
+  border-radius: 8px;
+}
+
+legend {
+  padding: 0 8px;
+  font-weight: bold;
+}
+
+.campo label {
+  display: block;
+  margin-bottom: 4px;
+}
+
+.campo input,
+.campo select,
+.campo textarea {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid var(--color-borde);
+  border-radius: 8px;
+  background: #ffffff;
+  color: inherit;
+  font: inherit;
+}
+
+.opcion {
+  margin-bottom: 8px;
+}
+
+.aviso {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--color-texto-suave);
+}
+
+form > .opcion {
+  margin: 16px 0;
+}

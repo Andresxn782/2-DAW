@@ -10,7 +10,7 @@ Abre `index.html` en el navegador.
 ## Estado
 
 - [x] Paso 1: La tienda en HTML
-- [ ] Paso 2: Añadir al carrito
+- [x] Paso 2: Añadir al carrito
 - [ ] Paso 3: Pintar el carrito
 - [ ] Paso 4: Procesar el pedido
 - [ ] Paso 5: Ayudas al escribir

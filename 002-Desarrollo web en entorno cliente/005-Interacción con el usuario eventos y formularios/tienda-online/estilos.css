@@ -274,3 +274,22 @@ legend {
 form > .opcion {
   margin: 16px 0;
 }
+
+/* ----- PRUEBAS (pruebas.html) ----- */
+.tabla-pruebas {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--color-panel);
+}
+
+.tabla-pruebas th,
+.tabla-pruebas td {
+  padding: 8px;
+  border-bottom: 1px solid var(--color-linea);
+  text-align: left;
+}
+
+.fallo {
+  color: var(--color-error);
+  font-weight: bold;
+}

@@ -186,13 +186,16 @@ function actualizarBotonPagar() {
 
 // ----- VALIDACIÓN -----
 
-// Añade un error a la lista si el texto o el select están vacíos
-function comprobarTexto(errores, campo, mensajeVacio) {
+// Añade un error a la lista si el campo está vacío o si no cumple su formato.
+// esValido es una función de validaciones.js; sin ella solo se mira que no esté vacío
+function comprobarTexto(errores, campo, mensajeVacio, esValido, mensajeFormato) {
   // trim() evita que solo espacios cuente como relleno
   const valor = formulario.elements[campo].value.trim();
 
   if (valor === '') {
     errores.push({ campo, mensaje: mensajeVacio });
+  } else if (esValido && !esValido(valor)) {
+    errores.push({ campo, mensaje: mensajeFormato });
   }
 }
 
@@ -200,21 +203,21 @@ function comprobarTexto(errores, campo, mensajeVacio) {
 function validar() {
   const errores = [];
 
-  comprobarTexto(errores, 'nombre', 'Escribe tu nombre');
-  comprobarTexto(errores, 'email', 'Escribe tu email');
-  comprobarTexto(errores, 'movil', 'Escribe tu móvil');
-  comprobarTexto(errores, 'dni', 'Escribe tu DNI');
+  comprobarTexto(errores, 'nombre', 'Escribe tu nombre', esNombre, 'Solo letras y espacios');
+  comprobarTexto(errores, 'email', 'Escribe tu email', esEmail, 'Email no válido');
+  comprobarTexto(errores, 'movil', 'Escribe tu móvil', esMovil, 'Son 9 dígitos y empieza por 6 o 7');
+  comprobarTexto(errores, 'dni', 'Escribe tu DNI', esDNI, 'DNI no válido: revisa los 8 números y la letra');
   comprobarTexto(errores, 'direccion', 'Escribe tu dirección');
-  comprobarTexto(errores, 'cp', 'Escribe tu código postal');
+  comprobarTexto(errores, 'cp', 'Escribe tu código postal', esCP, 'Código postal no válido');
   comprobarTexto(errores, 'provincia', 'Elige una provincia');
 
   if (!document.querySelector('[name=envio]:checked')) {
     errores.push({ campo: 'envio', mensaje: 'Elige un tipo de envío' });
   }
 
-  comprobarTexto(errores, 'tarjeta', 'Escribe el número de tarjeta');
-  comprobarTexto(errores, 'caducidad', 'Escribe la caducidad');
-  comprobarTexto(errores, 'cvv', 'Escribe el CVV');
+  comprobarTexto(errores, 'tarjeta', 'Escribe el número de tarjeta', esTarjeta, 'Son 16 dígitos');
+  comprobarTexto(errores, 'caducidad', 'Escribe la caducidad', esCaducidad, 'Fecha no válida o vencida');
+  comprobarTexto(errores, 'cvv', 'Escribe el CVV', esCVV, 'Son 3 dígitos');
 
   if (!condiciones.checked) {
     errores.push({ campo: 'condiciones', mensaje: 'Acepta las condiciones' });

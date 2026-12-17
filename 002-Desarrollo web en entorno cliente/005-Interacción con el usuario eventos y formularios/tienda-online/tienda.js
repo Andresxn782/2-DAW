@@ -15,11 +15,18 @@ const notas = document.querySelector('#notas');
 const contadorNotas = document.querySelector('#contador-notas');
 const condiciones = document.querySelector('#condiciones');
 const botonPagar = document.querySelector('#pagar');
+const tienda = document.querySelector('#tienda');
+const enlaceCarrito = document.querySelector('#enlace-carrito');
+const numeroPedido = document.querySelector('#numero-pedido');
+const seguirComprando = document.querySelector('#seguir-comprando');
 const resumen = document.querySelector('#resumen');
 const resumenLista = document.querySelector('#resumen-lista');
 
+// Nombre con el que se guarda el carrito en localStorage
+const CLAVE_CARRITO = 'rincon-verde-carrito';
+
 // Cada línea del carrito es un objeto: { id, nombre, precio, cantidad }
-let carrito = [];
+let carrito = cargarCarrito();
 
 // ----- FUNCIONES DE AYUDA -----
 
@@ -36,6 +43,22 @@ function crearElemento(etiqueta, texto) {
 }
 
 // ----- CARRITO -----
+
+// localStorage solo guarda texto: se convierte con JSON.
+// Aquí solo va el carrito, nunca los datos del formulario ni de la tarjeta
+function guardarCarrito() {
+  localStorage.setItem(CLAVE_CARRITO, JSON.stringify(carrito));
+}
+
+function cargarCarrito() {
+  try {
+    const guardado = JSON.parse(localStorage.getItem(CLAVE_CARRITO));
+    // La primera vez no hay nada guardado y se obtiene null
+    return Array.isArray(guardado) ? guardado : [];
+  } catch (error) {
+    return []; // El texto guardado no era JSON válido
+  }
+}
 
 // Suma una unidad si el producto ya está; si no, crea la línea
 function anadirProducto(id, nombre, precio) {
@@ -116,6 +139,7 @@ function pintarCarrito() {
   carritoVacio.hidden = carrito.length > 0;
   pintarTotal();
   actualizarContador();
+  guardarCarrito();
 
   if (carrito.length > 0) {
     quitarError('carrito');
@@ -147,6 +171,13 @@ function pintarResumen() {
 
   resumenLista.textContent = '';
   textos.forEach((texto) => resumenLista.append(crearElemento('li', texto)));
+}
+
+// Cambia entre la tienda y la pantalla de confirmación
+function mostrarConfirmacion(visible) {
+  tienda.hidden = visible;
+  enlaceCarrito.hidden = visible;
+  resumen.hidden = !visible;
 }
 
 // ----- AYUDAS AL ESCRIBIR -----
@@ -353,16 +384,30 @@ formulario.addEventListener('submit', (event) => {
   if (errores.length > 0) {
     errores.forEach((error) => mostrarError(error.campo, error.mensaje));
     enfocarCampo(errores[0].campo);
-    resumen.hidden = true; // Por si quedaba el de un pedido anterior
     return;
   }
 
+  // El resumen se pinta antes de vaciar el carrito y el formulario
   pintarResumen();
-  resumen.hidden = false;
+  numeroPedido.textContent = 'RV-' + Date.now(); // Pago simulado: la hora sirve de número
+
+  carrito = [];
+  formulario.reset(); // Borra también los datos de la tarjeta
+  pintarCarrito();
+  actualizarContadorNotas();
+  actualizarBotonPagar();
+
+  mostrarConfirmacion(true);
   resumen.focus();
 });
 
+seguirComprando.addEventListener('click', () => {
+  mostrarConfirmacion(false);
+  window.scrollTo(0, 0);
+});
+
 // ----- AL ABRIR LA PÁGINA -----
+pintarCarrito();
 // El navegador puede conservar lo escrito al recargar
 actualizarContadorNotas();
 actualizarBotonPagar();

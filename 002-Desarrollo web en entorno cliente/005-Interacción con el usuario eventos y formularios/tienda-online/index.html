@@ -13,7 +13,7 @@
   <body>
     <header class="cabecera">
       <h1>Rincón Verde</h1>
-      <a class="enlace-carrito" href="#carrito">
+      <a id="enlace-carrito" class="enlace-carrito" href="#carrito">
         <span aria-hidden="true">🛒</span> Carrito
         <span id="contador" class="contador">0</span>
       </a>
@@ -283,12 +283,14 @@
           <button id="pagar" type="submit" class="boton">Pagar</button>
         </form>
       </section>
+    </main>
 
-      <!-- ----- RESUMEN (lo rellena JavaScript al enviar) ----- -->
-      <section id="resumen" class="panel" tabindex="-1" hidden>
-        <h2>Resumen del pedido</h2>
-        <ul id="resumen-lista"></ul>
-      </section>
+    <!-- ----- CONFIRMACIÓN: sustituye a la tienda después de pagar ----- -->
+    <main id="resumen" class="panel" tabindex="-1" hidden>
+      <h2>¡Pedido confirmado!</h2>
+      <p>Número de pedido: <strong id="numero-pedido"></strong></p>
+      <ul id="resumen-lista"></ul>
+      <button id="seguir-comprando" type="button" class="boton">Seguir comprando</button>
     </main>
   </body>
 </html>
